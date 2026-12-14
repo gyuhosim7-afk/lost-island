@@ -32,6 +32,8 @@ class Cre{constructor(c,x,y){const s=c.cre;Object.assign(this,{c,sp:s,x,y,hx:x,h
   if(a=='quad'||a=='turtle')dr.push(['bone',0,Math.ceil(k)]);if(a=='crawl')dr.push(['meat',0,1]);if(a=='golem')dr.push(['stone',3,6],['brick',1,3],['crystal',0,2]);
   for(const[id,a1,b1]of dr){const n=rint(Math.random,a1,b1);if(n)INV.add(id,n);}
   if(this.sp.drop&&Math.random()<.45)INV.add(this.sp.drop,1);if(!G.dex[this.c.id])discover(this.c.id);sfx('break');}}
+/* 플레이어가 지은 블록(바닥·벽·지붕) 위에는 생물이 생기지 않는다 */
+function blkTile(x,y){return G.lk=='s'&&typeof BLK!='undefined'&&!!BLK.at(x,y);}
 function spawnCre(c,x,y){const e=new Cre(c,x,y);RT.cre.push(e);return e;}
 /* ===== 곤충 ===== */
 function spawnBug(c,x,y){RT.bugs.push({c,x,y,ax:x,ay:y,ph:Math.random()*9,ang:0,lk:G.lk,until:RT.time+150,fl:0});}
@@ -50,7 +52,7 @@ function spawnTick(dt){const L=curL(),p=G.p;spT.cre-=dt;spT.bug-=dt;spT.node-=dt
  for(let i=RT.cre.length-1;i>=0;i--){const c=RT.cre[i];if(c.lk!=G.lk||Math.hypot(c.x-p.x,c.y-p.y)>40*TS)RT.cre.splice(i,1);}
  for(let i=RT.nodes.length-1;i>=0;i--){const n=RT.nodes[i];if(RT.time>n.until&&(n.lk!=G.lk||Math.hypot(n.tx*TS-p.x,n.ty*TS-p.y)>12*TS))RT.nodes.splice(i,1);}
  if(spT.cre<=0){spT.cre=2;const near=RT.cre.filter(c=>c.lk==G.lk).length;if(near<(L.depth?7:11)){const pos=ringTile(L,13,24,(x,y)=>!WATERY.has(L.tile(x,y))&&L.tile(x,y)!=T.RUIN||Math.random()<.5);
-  if(pos){const reg=L.reg(pos[0],pos[1]);const c=rollColl(c=>c.cre&&(c.rar<4||!RT.cre.some(e=>e.c===c)),{reg,depth:L.depth});if(c){spawnCre(c,pos[0]*TS+8,pos[1]*TS+14);if(c.rar>=3&&!G.dex[c.id])UI.toast(`어딘가에서 ${RARN[c.rar]} 생물의 기척이 느껴진다...`,'rare');}}}}
+  if(pos&&!blkTile(pos[0],pos[1])){const reg=L.reg(pos[0],pos[1]);const c=rollColl(c=>c.cre&&(c.rar<4||!RT.cre.some(e=>e.c===c)),{reg,depth:L.depth});if(c){spawnCre(c,pos[0]*TS+8,pos[1]*TS+14);if(c.rar>=3&&!G.dex[c.id])UI.toast(`어딘가에서 ${RARN[c.rar]} 생물의 기척이 느껴진다...`,'rare');}}}}
  if(spT.bug<=0&&!L.depth){spT.bug=3;if(RT.bugs.filter(b=>b.lk==G.lk).length<6){const pos=ringTile(L,5,14);if(pos){const reg=L.reg(pos[0],pos[1]);const c=rollColl(c=>c.cat=='insect',{reg});if(c)spawnBug(c,pos[0]*TS+8,pos[1]*TS);}}}
  if(spT.node<=0){spT.node=3.5;if(RT.nodes.filter(n=>n.lk==G.lk&&Math.hypot(n.tx*TS-p.x,n.ty*TS-p.y)<20*TS).length<7){const pos=ringTile(L,6,18);if(pos){const reg=L.reg(pos[0],pos[1]),ctx={reg,depth:L.depth};let c;
    if(reg==7&&Math.random()<.4)c=rollColl(c=>c.cat=='artifact'&&c.src=='ruin'&&!c.id.startsWith('c_tablet'),ctx);
@@ -321,7 +323,7 @@ function startRaid(bs){const c=baseCenter();if(!c)return;const near=G.lk=='s'&&M
   G.markers=G.markers||[];UI.toast(lost?`거점을 비운 사이 짐승들이 창고를 헤집어 놓았다! (물건 ${lost}개를 잃었다)`:'거점을 비운 사이 짐승들이 다녀갔다.','big');return;}
  const L=surf(),roster=RAIDERS[Math.min(RAIDERS.length-1,bs-1+Math.floor((G.raid.n-1)/3))],n=1+bs*2;RT.raid={ids:[],bs};
  for(let k=0;k<n;k++){for(let t=0;t<20;t++){const a=Math.random()*6.28,r=10+Math.random()*5,tx=Math.round(c.x+Math.cos(a)*r),ty=Math.round(c.y+Math.sin(a)*r);
-   if(freeTile(L,tx,ty)&&!WATERY.has(L.tile(tx,ty))){const cc=creByName(roster[k%roster.length]);if(!cc)break;const e=spawnCre(cc,tx*TS+8,ty*TS+14);e.aggro=600;e.raid=1;RT.raid.ids.push(e);break;}}}
+   if(freeTile(L,tx,ty)&&!WATERY.has(L.tile(tx,ty))&&!blkTile(tx,ty)){const cc=creByName(roster[k%roster.length]);if(!cc)break;const e=spawnCre(cc,tx*TS+8,ty*TS+14);e.aggro=600;e.raid=1;RT.raid.ids.push(e);break;}}}
  UI.toast(`짐승 ${RT.raid.ids.length}마리가 거점으로 몰려온다! 모두 물리치자!`,'big');RT.shakeScreen=.4;sfx('hurt');}
 function raidCheck(){const R=RT.raid;if(!R)return;const alive=R.ids.filter(e=>e.hp>0&&RT.cre.includes(e));if(alive.length)return;RT.raid=null;
  if(G.p.dead){UI.toast('습격이 지나갔다...');return;}const rp=15*R.bs;gainRP(rp);INV.add('hide',R.bs+1);INV.add('bone',R.bs+1);UI.toast(`습격을 막아냈다! 연구 점수 +${rp}`,'big');FXR.screen('levelUp',{text:'DEFENDED!'});sfx('level');}

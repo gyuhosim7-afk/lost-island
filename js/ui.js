@@ -15,7 +15,8 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  init(){
   this.hud=$('#hud');this.hot=$('#hotbar');this.panel=$('#panel');this.toasts=$('#toasts');this.mini=$('#mini');this.mctx=this.mini.getContext('2d');
   $('#menubtns').innerHTML=TABS.map(([k,n,h])=>`<button data-tab="${k}" title="${n} (${h})">${img(k=='inv'?'ic:bag':k=='craft'?'ic:axe:stone':k=='build'?'ic:plank':k=='dex'?'ic:tablet':k=='research'?'ic:crystal:#7fe0ff':k=='map'?'ic:rope':'ic:gear',20)}<span>${n}</span></button>`).join('');
-  $('#menubtns').onclick=e=>{const b=e.target.closest('button');if(b)this.toggle(b.dataset.tab);};
+  $('#menubtns').insertAdjacentHTML('beforeend',`<button data-blk="1" id="mb-blk" title="블록 건축 (G)">${img('bw:wood:0',20)}<span>블록</span></button>`);
+  $('#menubtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.blk){BLK.toggle();return;}this.toggle(b.dataset.tab);};
   this.mini.onclick=()=>this.toggle('map');
   this.panel.addEventListener('click',e=>this.onPanelClick(e));
   this.panel.addEventListener('input',e=>this.onPanelInput(e));
@@ -34,7 +35,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   o.querySelector('button').onclick=()=>{o.classList.remove('show');this.storyOn=false;};},
  /* ---------- 패널 ---------- */
  toggle(tab){if(this.tab==tab)this.close();else this.open(tab);},
- open(tab,station){if(!G||G.p.dead)return;if(RT.place)this.cancelPlace();this.tab=tab;this.st.station=station||null;if(tab!='store')this.st.store=null;if(tab=='craft'&&station)this.st.craftCat='전체';this.panel.classList.add('show');document.body.classList.add('pan');this.dirty();this.renderPanel();sfx('pick');
+ open(tab,station){if(!G||G.p.dead)return;if(RT.place)this.cancelPlace();if(BLK.on)BLK.toggle(false);this.tab=tab;this.st.station=station||null;if(tab!='store')this.st.store=null;if(tab=='craft'&&station)this.st.craftCat='전체';this.panel.classList.add('show');document.body.classList.add('pan');this.dirty();this.renderPanel();sfx('pick');
   for(const b of $('#menubtns').children)b.classList.toggle('on',b.dataset.tab==tab);},
  openStore(b){this.st.store=b;this.open('store');},
  close(){this.tab=null;this.panel.classList.remove('show');document.body.classList.remove('pan');this.st.store=null;for(const b of $('#menubtns').children)b.classList.remove('on');},
@@ -60,6 +61,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
    case'craft':{const r=RECIPES.find(r=>r.id==v),n=+b.dataset.n||1;const m=craft(r,n);if(m){sfx('craft');UI.toast(`${ITEMS[r.out].name} ×${m*r.n} 제작`,'ok');G.flags['crafted_'+r.id]=1;}else{sfx('no');}break;}
    case'ccat':this.st.craftCat=v;break;case'bcat':this.st.buildCat=v;break;
    case'place':{const d=BLD[v];if(!INV.has(d.cost)){sfx('no');UI.toast('재료가 부족합니다','warn');break;}if(G.lk!='s'){UI.toast('동굴에서는 건설할 수 없습니다','warn');break;}this.close();this.startPlace(v);return;}
+   case'blkmode':this.close();BLK.toggle(true);return;
    case'demolish':this.close();RT.demolish=true;RT.moveMode=false;this.showPlacebar();UI.toast('철거 모드: 건물을 클릭하면 재료가 돌아옵니다.');return;
    case'move':this.close();RT.moveMode=true;RT.demolish=false;this.showPlacebar();UI.toast('이동 모드: 옮길 건물을 클릭하세요.');return;
    case'dcat':this.st.dexCat=v;this.st.dexSel=null;break;case'dreg':this.st.dexReg=+v;this.st.dexSel=null;break;
@@ -111,10 +113,10 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
    <div class="rbtn"><button data-act="craft" data-v="${r.id}" ${ok?'':'disabled'}>제작</button><button data-act="craft" data-v="${r.id}" data-n="5" ${ok?'':'disabled'}>×5</button></div></div>`;}
   return h+'</div>';},
  /* ---------- 탭: 건축 ---------- */
- P_build(){const cats=['기본','시설','고급','가구','장식'];const bs=baseStage();let h=`<p class="dim">기지 단계: <b>${['표류자','야영지','정착지','마을','개척 기지','고대 기지'][bs]}</b> (${bs}/5) — 시설을 지을수록 단계가 오르고 새로운 연구가 열립니다.</p>
-  <div class="chips">${cats.map(c=>`<button data-act="bcat" data-v="${c}" class="${this.st.buildCat==c?'on':''}">${c}</button>`).join('')}<span class="sp"></span><button data-act="move">↔ 이동</button><button data-act="demolish">⛏ 철거</button></div><div class="list">`;
+ P_build(){const cats=['기본','시설','고급','가구','장식','꾸미기','길/바닥'];const bs=baseStage();let h=`<p class="dim">기지 단계: <b>${['표류자','야영지','정착지','마을','개척 기지','고대 기지'][bs]}</b> (${bs}/5) — 시설을 지을수록 단계가 오르고 새로운 연구가 열립니다.</p>
+  <div class="chips">${cats.map(c=>`<button data-act="bcat" data-v="${c}" class="${this.st.buildCat==c?'on':''}">${c}</button>`).join('')}<span class="sp"></span><button data-act="blkmode" title="블록 건축 모드 (G)">▦ 블록 건축 (G)</button><button data-act="move">↔ 이동</button><button data-act="demolish">⛏ 철거</button></div>${this.st.buildCat=='꾸미기'||this.st.buildCat=='길/바닥'?'<p class="dim">섬을 꾸며 보세요! 울타리·생울타리·다리는 이웃과 자동으로 이어지고, 조명은 밤에 빛납니다.</p>':''}<div class="list">`;
   for(const id in BLD){const d=BLD[id];if(d.cat!=this.st.buildCat)continue;const un=!d.req||!d.req.tech||G.techs[d.req.tech];const has=INV.has(d.cost);const cnt=G.blds.filter(b=>b.t==id).length;
-   const ic=d.house?'bld:house:0':d.floor&&id!='rug'?'bld:'+id:id=='fence'?'bld:fence:10':'bld:'+id+':0:0';
+   const ic=d.house?'bld:house:0':d.auto?'bld:'+id+':10':d.floor&&id!='rug'&&!d.frames?'bld:'+id:'bld:'+id+':0:0';
    h+=`<div class="row ${un&&has?'':'dimrow'}"><div class="bimg">${img(ic,40,!un)}</div><div class="rinfo"><b>${esc(d.n)}</b> <span class="dim">${d.w}×${d.h}${cnt?` · 보유 ${cnt}`:''}</span><div class="dim">${esc(d.d||'')}</div><div class="ings">${un?insHTML(d.cost):`<span class="no">연구 필요: ${TECHS.find(t=>t.id==d.req.tech).n}</span>`}</div></div>
    <div class="rbtn"><button data-act="place" data-v="${id}" ${un&&has?'':'disabled'}>배치</button></div></div>`;}
   return h+'</div><p class="hint">배치 중: R 회전 · 클릭 설치 · Esc 취소. 가구는 나무집 안에 놓을 수 있습니다.</p>';},
@@ -166,7 +168,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   <div class="btns">그래픽 ${[['auto','자동'],['high','높음'],['low','저사양']].map(([k,n])=>`<button data-act="qual" data-v="${k}" class="${QUAL==k?'on':''}">${n}</button>`).join('')}${QUAL=='auto'&&LOWQ?'<span class="dim"> (현재 저사양)</span>':''}</div>
   ${netOn()?`<div class="sub">온라인</div><p>${NET.token?`<b>${esc(NET.name)}</b> 님으로 로그인됨${NET.room?` · 방 <b>${NET.room.code}</b> (친구에게 이 코드를 알려주세요)`:' · 3분마다 클라우드에 자동 저장'}`:'로그인하지 않음 (시작 화면에서 로그인)'}</p>${NET.token?`<div class="btns"><button data-act="cloudsave">☁ 지금 클라우드에 저장</button>${NET.room?'':'<button data-act="logout">로그아웃</button>'}</div>`:''}`:''}
   <div class="btns"><button data-act="save">지금 저장</button><button data-act="newgame" class="danger">새 게임</button></div><p class="dim">자동 저장: 30초마다 · 시드 ${G.seed}${G.variant?` · 변종 섬: ${VARIANTS[G.variant].n}`:''}</p>
-  <div class="sub">조작법</div><table class="keys"><tr><th>WASD/방향키</th><td>이동 (Shift 달리기)</td></tr><tr><th>Space / 좌클릭</th><td>도구 사용 · 공격 · 채집</td></tr><tr><th>E / 우클릭</th><td>상호작용 · 관찰 · 줍기 · 수면</td></tr><tr><th>1~8 / 휠</th><td>핫바 선택</td></tr><tr><th>I C B K R M</th><td>인벤토리·제작·건축·도감·연구·지도</td></tr><tr><th>Esc</th><td>닫기 / 설정</td></tr></table>
+  <div class="sub">조작법</div><table class="keys"><tr><th>WASD/방향키</th><td>이동 (Shift 달리기)</td></tr><tr><th>Space / 좌클릭</th><td>도구 사용 · 공격 · 채집</td></tr><tr><th>E / 우클릭</th><td>상호작용 · 관찰 · 줍기 · 수면</td></tr><tr><th>1~8 / 휠</th><td>핫바 선택</td></tr><tr><th>I C B K R M</th><td>인벤토리·제작·건축·도감·연구·지도</td></tr><tr><th>G</th><td>블록 건축 모드 (벽·문·바닥·지붕 직접 쌓기)</td></tr><tr><th>Esc</th><td>닫기 / 설정</td></tr></table>
   <p class="dim">팁: 동물을 바라보고 E로 관찰을 시작해 잠시 곁에 머무르면 도감에 등록됩니다. 곤충은 채집망, 물고기는 낚싯대(물을 바라보고 사용 → '!' 가 뜨면 다시 사용).</p><p class="dim">게임 버전 ${UPD.me} · 새 버전이 나오면 자동으로 업데이트됩니다.</p></div></div>`;return h;},
  /* ---------- 배치 ---------- */
  startPlace(id,move){RT.place={id,rot:move?move.rot:0,move};RT.demolish=false;this.showPlacebar();},
@@ -216,5 +218,6 @@ function mapImage(L,full){let e=MAPCACHE.get(L.key);if(!e){const[c,g]=mk(L.w,L.h
  if(RT.time-e.t<(full?0:1.5))return e.c;e.t=RT.time;const d=e.id.data,rgb=MAPRGB;
  for(let i=0;i<L.w*L.h;i++){const j=i*4;if(!L.ex[i]){d[j]=12;d[j+1]=14;d[j+2]=22;d[j+3]=255;continue;}let t=L.t[i];const[r,g,b]=rgb[t]||[255,0,255];const o=L.o[i];let k=o&&!OBJ[o].flat&&!OBJ[o].hidden?.8:1;d[j]=r*k;d[j+1]=g*k;d[j+2]=b*k;d[j+3]=255;}
  if(L.key=='s')for(const b of G.blds){const D=BLD[b.t];for(const[x,y]of bldFoot(b.t,b.x,b.y)){const j=L.i(x,y)*4;d[j]=D.house?200:230;d[j+1]=D.house?120:200;d[j+2]=D.house?70:150;}}
+ if(L.key=='s'&&G.blk)for(const k in G.blk){const b=G.blk[k],[x,y]=k.split(',').map(Number);if(!L.in(x,y)||!L.ex[L.i(x,y)])continue;const j=L.i(x,y)*4,c=b.w?[120,80,50]:b.r?[170,90,60]:[210,170,120];d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];}
  e.g.putImageData(e.id,0,0);return e.c;}
 const MAPRGB={};for(const k in MAPC){const h=MAPC[k];MAPRGB[k]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
