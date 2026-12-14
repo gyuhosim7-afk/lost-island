@@ -1,0 +1,9 @@
+# 테스트
+
+정적 서버를 띄운 뒤 Playwright로 실행합니다.
+
+```bash
+python3 -m http.server 8123
+node tests/survival_audit.js   # 레시피 도달성, 가득 찬 가방 제작, 욕구 시간, 부패, 보관함 저장
+node tests/e2e_ending.js 2024  # 퀘스트 q1~q10을 엔딩까지 진행 (시드 지정)
+```

@@ -156,7 +156,7 @@ function envTemp(){const L=curL();if(L.depth)return 12+L.depth*5;const[tx,ty]=pT
  const it=ITEMS[(INV.sel()||{}).id];if(it&&it.tool&&it.tool.kind=='torch')t+=3;const tt=L.tile(tx,ty);if(tt==T.WATER||tt==T.POND)t-=6;return t;}
 const bodyC=()=>(36.5+(G.p.tmp-50)*.06).toFixed(1);
 function survival(dt,sleeping){const p=G.p,run=p.anim=='run',k=sleeping?.3:1,hot=p.tmp>70?1.8:1;
- p.hun=clamp(p.hun-dt*.085*k*(run?1.6:1),0,100);p.thi=clamp(p.thi-dt*.12*k*hot*(run?1.5:1),0,100);
+ p.hun=clamp(p.hun-dt*.16*k*(run?1.5:1),0,100);p.thi=clamp(p.thi-dt*.26*k*hot*(run?1.4:1),0,100);
  if(!sleeping)p.fat=clamp(p.fat+dt*(run?.07:.035),0,100);
  const target=clamp(50+(envTemp()-20)*1.7,0,100);p.tmp+=(target-p.tmp)*Math.min(1,dt*.05);
  let dh=0;if(p.hun>35&&p.thi>30&&p.tmp>25&&p.tmp<75)dh+=.5*(sleeping?2:1);if(p.hun<=0)dh-=.6;if(p.thi<=0)dh-=.9;if(p.tmp<18)dh-=p.tmp<6?1.3:.5;if(p.tmp>84)dh-=.5;if(p.sick>0){p.sick-=dt;dh-=.25;}
