@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 온라인: 계정 · 클라우드 저장 · 함께하기(멀티플레이) =====
    서버 주소는 SERVER_URL(배포 후 설정) 또는 ?server= 로 바꿀 수 있다. */
-const SERVER_URL='';
+const SERVER_URL='https://lost-island-server.arcanetower.workers.dev';
 const NET={url:(new URLSearchParams(location.search).get('server')||localStorage.getItem('li_server')||SERVER_URL).replace(/\/$/,''),
  token:localStorage.getItem('li_token')||'',name:localStorage.getItem('li_name')||'',room:null,ws:null,peers:{},shadow:{},bsig:{},fsig:{},pend:{},leader:false,sendT:0,diffT:0,clockT:0,cloudT:0,chat:[]};
 const netOn=()=>!!NET.url;
