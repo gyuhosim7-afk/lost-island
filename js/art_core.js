@@ -1,8 +1,10 @@
 'use strict';
 /* ===== 픽셀 아트 엔진: 모든 에셋을 코드로 그리고 공통 외곽선/명암 패스로 통일 ===== */
-const SPR={cache:new Map(),gens:{},reg(n,fn){this.gens[n]=fn;},
- get(k){let c=this.cache.get(k);if(c)return c;const a=k.split(':'),g=this.gens[a[0]];
-  if(!g){console.warn('no sprite',k);return this.get('missing');}c=g(...a.slice(1));this.cache.set(k,c);return c;}};
+const SPR={cache:new Map(),rawc:new Map(),gens:{},depth:0,reg(n,fn){this.gens[n]=fn;},
+ /* raw: 1배 원본(다른 생성기가 조합할 때 사용). get: 화면용(HD 확대본) */
+ raw(k){let c=this.rawc.get(k);if(c)return c;const a=k.split(':'),g=this.gens[a[0]];
+  if(!g){console.warn('no sprite',k);return this.raw('missing');}this.depth++;try{c=g(...a.slice(1));}finally{this.depth--;}this.rawc.set(k,c);return c;},
+ get(k){if(this.depth>0)return this.raw(k);let c=this.cache.get(k);if(c)return c;c=this.raw(k);if(HDK>1&&!c._hd)c=hdUp(c);this.cache.set(k,c);return c;}};
 function H(h){if(h[0]=='#')h=h.slice(1);if(h.length==3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255];}
 function toH(a){return'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');}
 function sh(h,f){const a=H(h);return toH(f<1?a.map(v=>v*f):a.map(v=>v+(255-v)*(f-1)));}
@@ -26,7 +28,7 @@ function fin(cv,o={}){const g=cv.getContext('2d'),w=cv.width,h=cv.height,id=g.ge
  g.putImageData(new ImageData(out,w,h),0,0);return cv;}
 function mkS(w,h,fn,o){const[c,g]=mk(w,h);fn(g,c);if(o!==false)fin(c,o);return c;}
 SPR.reg('missing',()=>mkS(16,16,g=>{R(g,'#f0f',1,1,14,14);R(g,'#000',1,1,7,7);R(g,'#000',8,8,7,7);}));
-function tint(cv,col,a){const[c,g]=mk(cv.width,cv.height);g.drawImage(cv,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c;}
+function tint(cv,col,a){const[c,g]=cv._hd?mkHD(cv.width,cv.height,cv._hd):mk(cv.width,cv.height);g.drawImage(cv,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c;}
 function silhouette(cv,col='#0b1118'){return tint(cv,col,1);}
 function flipH(cv){const[c,g]=mk(cv.width,cv.height);g.translate(c.width,0);g.scale(-1,1);g.drawImage(cv,0,0);return c;}
 
@@ -145,7 +147,6 @@ SPR.reg('playertop',()=>mkS(24,24,g=>{const C=PCOL;R(g,C.PACK,16,13,3,4);E(g,C.V
  R(g,C.BAND,7,10,11,1);Pp(g,C.BAND,12,12);Pp(g,C.BANDS,12,13);Pp(g,C.HAIR,12,3);Pp(g,C.HAIR,10,3);Pp(g,C.HAIR,14,3);}));
 const PIDX={};PANIMS.forEach(([a,n],i)=>PIDX[a]={row:i,n});
 function playerFrame(an,dir,f){return[(f%PIDX[an].n)*PW,(PIDX[an].row*4+dir)*PH];}
-SPR.get('player');
 
 /* ===== 타일 ===== */
 const T={DEEP:0,WATER:1,POND:2,SAND:3,GRASS:4,JUNGLE:5,DESERT:6,SNOW:7,SWAMP:8,ROCK:9,RUIN:10,CAVE:11,WALL:12,WOOD:13,PATH:14,DIRT:15,ICE:16,VOID:17};

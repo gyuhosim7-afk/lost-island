@@ -8,8 +8,9 @@ class Cre{constructor(c,x,y){const s=c.cre;Object.assign(this,{c,sp:s,x,y,hx:x,h
   const moved=moveEnt(this,vx,vy,this.r,'cre');if(!moved){this.tx=this.x+(Math.random()-.5)*80;this.ty=this.y+(Math.random()-.5)*80;}
   this.dir=Math.abs(vx)>Math.abs(vy)?(vx<0?1:3):(vy<0?2:0);this.ft+=dt*(mul>1.2?10:6);this.f=Math.floor(this.ft)%2;return false;}
  update(dt){const p=G.p,d=Math.hypot(p.x-this.x,p.y-this.y);this.cd-=dt;this.aggro-=dt;this.flash-=dt;this.t-=dt;
-  if(this.stun>0){this.stun-=dt;return;}
-  if(!p.dead&&!p.sleeping&&this.hostileNow(d)){if(this.st!='chase'&&RT.time-(this.exT||-9)>8){this.exT=RT.time;const me=this;FXR.world('exclamation',this.x,this.y-this.sp.W,{},{follow:()=>RT.cre.includes(me)?{x:me.x,y:me.y-me.sp.W+2}:null});}this.st='chase';if(d>this.r+10)this.goTo(p.x,p.y,1.25,dt);else if(this.cd<=0){this.cd=1.3;hurt(this.sp.dmg,this);this.atk=.25;}if(this.sp.beh=='guard'&&Math.hypot(this.x-this.hx,this.y-this.hy)>10*TS){this.aggro=0;this.st='home';}return;}
+  if(this.stun>0){this.stun-=dt;this.wu=0;return;}
+  if(this.wu>0){this.wu-=dt;if(this.wu<=0){this.wu=0;this.cd=1.3;this.atk=.25;const tl=this.tl;if(!p.dead&&tl&&Math.hypot(p.x-tl.x,(p.y-tl.y)/.55)<tl.r&&d<this.r+22)hurt(this.sp.dmg,this);else floatText('회피!','#bfe8ff');}return;}
+  if(!p.dead&&!p.sleeping&&this.hostileNow(d)){if(this.st!='chase'&&RT.time-(this.exT||-9)>8){this.exT=RT.time;const me=this;FXR.world('exclamation',this.x,this.y-this.sp.W,{},{follow:()=>RT.cre.includes(me)?{x:me.x,y:me.y-me.sp.W+2}:null});}this.st='chase';if(d>this.r+10)this.goTo(p.x,p.y,1.25,dt);else if(this.cd<=0){this.wu=this.sp.W>=32?.6:.42;this.tl={x:p.x,y:p.y,r:Math.max(7,Math.round(this.r+8))};VLT.tele(this,this.wu);}if(this.sp.beh=='guard'&&Math.hypot(this.x-this.hx,this.y-this.hy)>10*TS){this.aggro=0;this.st='home';}return;}
   if(this.sp.beh=='shy'||this.sp.beh=='calm'&&this.hurtT>0){const fr=(p.anim=='run'?7:4.5)*TS;const pred=RT.cre.find(o=>o!==this&&o.sp.beh=='predator'&&o.lk==this.lk&&Math.hypot(o.x-this.x,o.y-this.y)<5*TS);
    const src=d<fr&&!p.sleeping?p:pred;if(src){this.st='flee';const a=Math.atan2(this.y-src.y,this.x-src.x);this.goTo(this.x+Math.cos(a)*40,this.y+Math.sin(a)*40,1.7,dt);return;}}
   if(this.sp.beh=='predator'){const prey=RT.cre.find(o=>o!==this&&o.lk==this.lk&&o.sp.beh=='shy'&&o.sp.W<=this.sp.W&&Math.hypot(o.x-this.x,o.y-this.y)<7*TS);
@@ -66,7 +67,7 @@ function findTarget(){const[fx,fy]=facingPt(12),[tx,ty]=frontTile(),L=curL(),[px
  return{cre:cre&&cre[0],node,obj:ot,bld:bldAt(tx,ty)||bldAt(px,py),tx,ty,tile:L.tile(tx,ty)};}
 function findAnchor(x,y){const L=curL();for(let j=0;j<=3;j++)for(let i=-3;i<=3;i++){const o=L.obj(x+i,y+j);if(o&&['temple','wreck','arch'].includes(OBJ[o].key))return{tx:x+i,ty:y+j,o};}return null;}
 function swing(kind){const p=G.p;if(p.act||p.sleeping||p.dead)return;const an=kind=='attack'?'attack':kind=='gather'?'gather':'tool';p.act={an,t:0,dur:an=='gather'?.4:.44,hit:.24,done:false,kind};p.anim=an;p.af=0;
- p.fat=clamp(p.fat+.3,0,100);RT.fish=null;}
+ p.fat=clamp(p.fat+.3,0,100);RT.fish=null;VLT.swing(an);}
 function useSel(){const p=G.p;if(p.act||p.sleeping||p.dead)return;const s=INV.sel(),it=s&&ITEMS[s.id];
  if(RT.fish){if(RT.fish.st=='bite')catchFish();else{RT.fish=null;UI.toast('낚싯줄을 거뒀다.');}return;}
  if(!it){swing('gather');return;}
@@ -244,7 +245,7 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
  if(acc2>=1){acc2=0;for(const k in G.layers){const L=G.layers[k];L.resp=L.resp.filter(r=>{if(G.time<r.t)return true;const cur=L.o[r.i];if(cur&&cur!=OID.stump&&cur!=OID.berrybush_e)return false;if(k=='s'&&RT.bmap&&RT.bmap[r.i])return false;L.o[r.i]=r.o;return false;});}eventTick();}
  boltTick(dt);
  if(acc4>=2){acc4=0;raidTick();raidCheck();questTick();G.markers=G.markers.filter(m=>m.until>G.time);}
- AMB.update(dt);graveBeams();}
+ AMB.update(dt);VLT.update(dt);graveBeams();}
 
 /* ===== 생존 압박: 유품 가방 · 밤 습격 · 낙뢰 · 하드코어 ===== */
 /* 습격대: 기지 단계가 오를수록 강한 무리 (진척도 기반 확장) */

@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 캔버스 렌더러 ===== */
 let CV,CX,SCALE=4,VW=0,VH=0,ZOOM=1;let QUAL=localStorage.getItem('li_q')||'auto',LOWQ=QUAL=='low';const LCV=document.createElement('canvas'),LCX=LCV.getContext('2d');
-function resize(){CV.width=innerWidth;CV.height=innerHeight;SCALE=clamp(Math.round(Math.min(innerWidth/(16*36),innerHeight/(16*21))*ZOOM),2,6);VW=CV.width/SCALE;VH=CV.height/SCALE;CX.imageSmoothingEnabled=false;LCV.width=Math.ceil(CV.width/LDIV());LCV.height=Math.ceil(CV.height/LDIV());VIG=null;}
+function resize(){CV.width=innerWidth;CV.height=innerHeight;{const s0=Math.min(innerWidth/(16*36),innerHeight/(16*21))*ZOOM;SCALE=HDK>1?2*clamp(Math.round(s0/2),1,3):clamp(Math.round(s0),2,6);}VW=CV.width/SCALE;VH=CV.height/SCALE;CX.imageSmoothingEnabled=false;LCV.width=Math.ceil(CV.width/LDIV());LCV.height=Math.ceil(CV.height/LDIV());VIG=null;}
 const LDIV=()=>LOWQ?6:4;let VIG=null;
 function vigSpr(a){const w=LCV.width,h=LCV.height,k=a.toFixed(2);if(VIG&&VIG.k==k&&VIG.c.width==w&&VIG.c.height==h)return VIG.c;const[c,g]=mk(w,h);const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.72);gr.addColorStop(0,'rgba(10,8,30,0)');gr.addColorStop(1,`rgba(10,8,30,${a})`);g.fillStyle=gr;g.fillRect(0,0,w,h);VIG={k,c};return c;}
 const SEASONN=()=>SEASONS[gSeason()];
@@ -27,6 +27,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
   if(d.floor){if(b.t=='farm'){CX.drawImage(SPR.get('bld:farm'),b.x*TS,b.y*TS);}else if(b.t=='rug'){CX.drawImage(SPR.get('bld:rug:'+b.rot),b.x*TS,b.y*TS);}else CX.drawImage(SPR.get('bld:'+b.t),b.x*TS,b.y*TS);}
   if(d.house&&insideH===b)CX.drawImage(SPR.get('bld:houseint:'+b.rot),b.x*TS,(b.y-1)*TS);}
  if(G.lk=='s')for(const k in G.farms){const f=G.farms[k];if(!f.c)continue;const[x,y]=k.split(',').map(Number);if(x<tx0||x>tx1||y<ty0||y>ty1)continue;ents.push([y*TS+15.5,()=>CX.drawImage(SPR.get('crop:'+f.c+':'+f.st),x*TS,y*TS-2)]);}
+ VLT.drawGround(L,tx0,tx1,ty0,ty1);
  // 오브젝트
  for(let ty=ty0;ty<=ty1+3;ty++)for(let tx=tx0-2;tx<=tx1+2;tx++){const o=L.obj(tx,ty);if(!o)continue;const d=OBJ[o];if(d.hidden)continue;const img=objSprite(d,tx,ty);
   const sk=RT.shake.get(G.lk+L.i(tx,ty)),dx=sk?Math.sin(sk*80)*1.2:0;const dorm=d.seasons&&!d.seasons.includes(gSeason());
@@ -59,7 +60,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
  if(RT.drops)for(const d of RT.drops)if(d.lk==G.lk)ents.push([d.y,()=>drawAt(SPR.get(ITEMS[d.id].ic),d.x,d.y+Math.sin(RT.time*4)*1)]);
  if(G.graves)for(const gv of G.graves)if(gv.lk==G.lk)ents.push([gv.y,()=>{drawAt(SPR.get(ITEMS.backpack?ITEMS.backpack.ic:'missing'),gv.x,gv.y+1);if(Math.sin(RT.time*4)>0){CX.fillStyle='#ffd86a';CX.fillRect(Math.round(gv.x)-1,Math.round(gv.y)-22,2,4);CX.fillRect(Math.round(gv.x)-1,Math.round(gv.y)-16,2,2);}}]);
  if(RT.strike&&G.lk=='s'){const s=RT.strike,k=1-s.t/s.T,r=20;CX.globalAlpha=.25+.45*k*(Math.sin(RT.time*30)*.5+.5);CX.fillStyle='#ffe060';CX.beginPath();CX.ellipse(s.x,s.y,r,r*.55,0,0,6.283);CX.fill();CX.globalAlpha=.9;CX.strokeStyle='#fff6c0';CX.lineWidth=1;CX.beginPath();CX.ellipse(s.x,s.y,r*k,r*.55*k,0,0,6.283);CX.stroke();CX.globalAlpha=1;}
- FXR.drawWorld(CX,true);AMB.drawShadows(CX);AMB.lights(lights);drawPeers(ents);ents.sort((a,b)=>a[0]-b[0]);for(const e of ents)e[1]();
+ FXR.drawWorld(CX,true);AMB.drawShadows(CX);AMB.lights(lights);VLT.lights(lights);if(G.lk=='s')VLT.bldExtra(ents,tx0,tx1,ty0,ty1);drawPeers(ents);ents.sort((a,b)=>a[0]-b[0]);for(const e of ents)e[1]();
  // 곤충(공중)
  for(const b of RT.bugs){if(b.lk!=G.lk)continue;const img=SPR.get('coll:'+b.c.id+':'+(Math.floor(b.fl)%2));CX.save();CX.translate(Math.round(b.x),Math.round(b.y-6));CX.rotate(Math.round(b.ang/(Math.PI/4))*(Math.PI/4));CX.drawImage(img,-8,-8);CX.restore();
   if(b.c.use=='light'||b.c.rar>=3)lights.push([b.x,b.y-6,TS*1.5,b.c.id=='c_firefly'?'#e0ff80':RARC[b.c.rar]]);}
@@ -72,7 +73,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
  // 파티클
  for(const q of RT.parts){if(q.lk!=G.lk)continue;const a=1-q.t/q.life;CX.globalAlpha=a;if(q.kind=='z'){CX.fillStyle='#fff';CX.font='6px sans-serif';CX.fillText('z',q.x,q.y);}else if(q.kind=='heart'){R(CX,q.col,q.x-1,q.y,1,1);R(CX,q.col,q.x+1,q.y,1,1);R(CX,q.col,q.x-1,q.y+1,3,1);R(CX,q.col,q.x,q.y+2,1,1);}
   else if(q.kind=='star'){R(CX,q.col,q.x-1,q.y,3,1);R(CX,q.col,q.x,q.y-1,1,3);}else R(CX,q.col,q.x,q.y,1.5,1.5);}CX.globalAlpha=1;
- FXR.drawWorld(CX);drawTutArrow(CX);
+ FXR.drawWorld(CX);VLT.drawTop();drawTutArrow(CX);
  // 대상 표시 / 건설 미리보기
  if(!RT.place&&!RT.demolish&&!p.sleeping&&!UI.blocking()){const tg=findTarget();let hx=null,hy=null;if(tg.cre){hx=tg.cre.x-8;hy=tg.cre.y-tg.cre.sp.W;}else if(tg.node){hx=tg.node.tx*TS;hy=tg.node.ty*TS;}else if(tg.obj){hx=tg.obj.tx*TS;hy=tg.obj.ty*TS;}else if(tg.bld||G.farms[tg.tx+','+tg.ty]){hx=tg.tx*TS;hy=tg.ty*TS;}
   if(hx!=null){const a=.5+Math.sin(RT.time*6)*.3;CX.strokeStyle=`rgba(255,255,255,${a})`;CX.lineWidth=1;const c=(x,y,dx,dy)=>{CX.beginPath();CX.moveTo(x+dx*4,y);CX.lineTo(x,y);CX.lineTo(x,y+dy*4);CX.stroke();};c(hx,hy,1,1);c(hx+16,hy,-1,1);c(hx,hy+16,1,-1);c(hx+16,hy+16,-1,-1);}}
@@ -89,7 +90,7 @@ function drawPlayerEnt(p,lights){const sheet=SPR.get('player');const an=p.anim||
  CX.drawImage(SPR.get('shadow'),x+4,y+23);const s=INV.sel(),it=s&&ITEMS[s.id];const tool=it&&(it.tool||it.type=='weapon')&&an!='sleep'&&an!='hit';
  if(it&&(it.light||(it.tool&&it.tool.kind=='torch')))lights.push([p.x,p.y-12,(it.light||5)*TS,'#ffc070']);if(G.layers[G.lk].depth)lights.push([p.x,p.y-12,3.6*TS,'#8090b0']);
  const pt=tool&&PTOOL[an]&&PTOOL[an][dir]&&PTOOL[an][dir][f];const drawT=()=>{if(!pt)return;CX.save();CX.translate(x+pt[0],y+pt[1]);CX.rotate((pt[2]-45)*Math.PI/180);CX.drawImage(SPR.get(it.ic),-3,-13);CX.restore();};
- if(pt&&(dir==2||pt[3]))drawT();if(p.inv_t>0&&Math.floor(RT.time*20)%2)CX.globalAlpha=.5;CX.drawImage(sheet,sx,sy,PW,PH,x,y,PW,PH);drawAccOn(x,y,dir,an,accVis(p.acc));CX.globalAlpha=1;if(pt&&!(dir==2||pt[3]))drawT();{const A=accStats();if(A.light)lights.push([p.x,p.y-12,A.light*TS,'#fff2a0']);}
+ if(pt&&(dir==2||pt[3]))drawT();if(p.inv_t>0&&Math.floor(RT.time*20)%2)CX.globalAlpha=.5;VLT.drawOrbit(p,x,y,false);CX.drawImage(sheet,sx,sy,PW,PH,x,y,PW,PH);drawAccOn(x,y,dir,an,accVis(p.acc));VLT.drawOrbit(p,x,y,true);CX.globalAlpha=1;if(pt&&!(dir==2||pt[3]))drawT();{const A=accStats();if(A.light)lights.push([p.x,p.y-12,A.light*TS,'#fff2a0']);}
  }
 function drawPlacement(){const m=RT.mouse,tx=Math.floor(m.wx/TS),ty=Math.floor(m.wy/TS);
  if(RT.demolish||RT.moveMode&&!RT.place){const b=bldAt(tx,ty);if(b){const d=BLD[b.t];CX.fillStyle=RT.demolish?'rgba(255,60,60,.35)':'rgba(80,160,255,.35)';CX.fillRect(b.x*TS,b.y*TS,d.w*TS,d.h*TS);}return;}
@@ -131,7 +132,7 @@ function setLowQ(v){LOWQ=v;resize();}
 const TCH=new Map();let tchBudget=0;
 function terrChunk(L,cx,cy,af,season){const k=L.key+':'+cx+':'+cy+':'+af+':'+season;let e=TCH.get(k);const now=RT.time;
  if(e&&(now-e.t<3||tchBudget<=0))return e.c;if(e)tchBudget--;
- if(!e){if(TCH.size>160){const old=[...TCH.keys()].slice(0,40);for(const o of old)TCH.delete(o);}const[c,g]=mk(16*TS,16*TS);e={c,g,t:0};TCH.set(k,e);}
+ if(!e){if(TCH.size>(HDK>1?48:160)){const old=[...TCH.keys()].slice(0,HDK>1?12:40);for(const o of old)TCH.delete(o);}const[c,g]=mkHD(16*TS,16*TS);e={c,g,t:0};TCH.set(k,e);}
  e.t=now;const g=e.g,x0=cx*16,y0=cy*16,ff=af&1;g.clearRect(0,0,256,256);
  for(let ty=y0;ty<y0+16;ty++)for(let tx=x0;tx<x0+16;tx++){const t=L.tile(tx,ty),px=(tx-x0)*TS,py=(ty-y0)*TS;g.drawImage(tileSpr(L,tx,ty,t,af),px,py);
   if(t<=2){let m=0;if(!WATERY.has(L.tile(tx,ty-1)))m|=1;if(!WATERY.has(L.tile(tx+1,ty)))m|=2;if(!WATERY.has(L.tile(tx,ty+1)))m|=4;if(!WATERY.has(L.tile(tx-1,ty)))m|=8;
