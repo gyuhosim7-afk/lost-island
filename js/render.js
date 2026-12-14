@@ -79,7 +79,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
  if(RT.place||RT.demolish)drawPlacement();
  // 조명/날씨 (화면 좌표)
  if(!LOWQ)drawMotes(L,cx,cy);
- CX.setTransform(1,0,0,1,0,0);drawLighting(L,lights,cx,cy,insideH);if(!L.depth&&!insideH)drawWeather(W,H);
+ CX.setTransform(1,0,0,1,0,0);drawLighting(L,lights,cx,cy,insideH);if(!L.depth&&!insideH)drawWeather(W,H);AMB.drawSky(CX,W,H);
  drawGrade(W,H,L,insideH);if(RT.flash>0&&pWeather()!='thunder'){RT.flash-=1/60;CX.fillStyle=`rgba(255,255,255,${RT.flash*2})`;CX.fillRect(0,0,W,H);}FXR.drawScreen(CX,Math.max(2,SCALE-1),W,H);
  if(RT.fade>0){CX.fillStyle=`rgba(0,0,0,${RT.fade})`;CX.fillRect(0,0,W,H);}
  if(p.sleeping){CX.fillStyle='rgba(5,8,25,.45)';CX.fillRect(0,0,W,H);CX.fillStyle='#fff';CX.font='bold 20px sans-serif';CX.textAlign='center';CX.fillText('Zzz... 잠자는 중 (E: 일어나기)',W/2,H*.3);CX.textAlign='left';}}
