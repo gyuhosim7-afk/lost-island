@@ -49,6 +49,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   if(b.dataset.slot!=null&&!b.dataset.act){const from=b.dataset.from||'p',i=+b.dataset.slot;if(this.tab=='store'){this.transfer(from,i);return;}this.st.invSel=i;this.keepScroll=true;this.renderPanel();return;}
   const a=b.dataset.act,v=b.dataset.v;this.keepScroll=true;
   switch(a){case'close':this.close();return;
+   case'jw':jewelAct(v);return;
    case'use':{const s=G.p.inv[this.st.invSel];if(!s)break;this.useItem(s.id);break;}
    case'hold':{const i=this.st.invSel,h=G.p.sel;if(i==null)break;const inv=G.p.inv;[inv[i],inv[h]]=[inv[h],inv[i]];this.st.invSel=h;sfx('pick');break;}
    case'drop':{const s=G.p.inv[this.st.invSel];if(!s)break;const n=v=='all'?s.n:1;INV.remove(s.id,n);dropItem(s.id,n,s.f);RT.drops[RT.drops.length-1].t=RT.time+2;break;}
@@ -82,7 +83,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  transfer(from,i){const b=this.st.store;if(!b)return;const src=from=='p'?G.p.inv:b.data.inv,s=src[i];if(!s)return;
   if(from=='p'){const before=s.n;const left=storeLeft(b.data.inv,s.id,s.n,s.f);s.n=left;if(!s.n)src[i]=null;if(left==before)UI.toast('보관함이 가득 찼습니다','warn');}
   else{const left=INV.add(s.id,s.n,true,s.f);if(left){s.n=left;}else src[i]=null;}sfx('pick');this.dirty();this.keepScroll=true;this.renderPanel();},
- useItem(id){const it=ITEMS[id];if(!it)return;
+ useItem(id){const it=ITEMS[id];if(!it)return;if(it.acc){equipAcc(id);return;}
   if(id=='c_rainbow_butterfly'){INV.remove(id,1);G.weather={k:'clear',until:G.time+DAY*.8,forced:1};UI.toast('무지개 나비를 날려보냈다. 하늘이 활짝 개었다!','big');FXR.screen('confetti',{palette:rarRamp(4)});return;}
   if(it.use=='bag'||it.food){const sel=G.p.sel,idx=G.p.inv.findIndex(s=>s&&s.id==id);if(it.food){if(eat(id)){UI.toast(`${it.name}을(를) 먹었다.`);}}else{G.p.sel=idx;useSel();G.p.sel=sel;}return;}
   if(it.tool||it.type=='weapon'||it.crop||id=='bottle'){const i=this.st.invSel,h=G.p.sel,inv=G.p.inv;[inv[i],inv[h]]=[inv[h],inv[i]];this.st.invSel=h;UI.toast(`${it.name}을(를) 손에 들었다.`);return;}

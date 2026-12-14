@@ -164,3 +164,9 @@ body.touch #tbtns button{font-size:13px;line-height:1.1;padding:0}
 #tutbox .tutbar{height:4px;background:#0006;border-radius:2px;margin-top:6px}#tutbox .tutbar i{display:block;height:100%;background:#ffd86a;border-radius:2px}
 #updbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;background:#20304a;border:2px solid #8fd0ff;border-radius:8px;padding:8px 12px;color:#e8f4ff;font-size:14px;box-shadow:0 4px 14px #000a;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw}
 #updbar button{background:#8fd0ff;color:#0c1a2c;border:0;border-radius:5px;padding:4px 10px;font-weight:bold;cursor:pointer}#updbar button+button{background:#3a4c66;color:#cfe4ff}
+/* 보석 공방 */
+.jw .jwrow{display:flex;align-items:center;gap:8px;padding:5px;margin:3px 0;background:#0003;border-radius:5px}.jw .jwrow>div{flex:1}
+.jw .jwrow button,.jw .jwmk button{background:#ffd86a;color:#3a2200;border:0;border-radius:5px;padding:5px 10px;font-weight:bold;cursor:pointer}
+.jw button:disabled{opacity:.4;cursor:default}.jw .jwrow>.jwempty{flex:0 0 32px;width:32px;height:32px;border:1px dashed #fff4;border-radius:4px}
+.jw .jwgem{display:flex;align-items:center;gap:8px;margin-top:8px}.jw .jwmk{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px 40px}
+.jw .jwmk button{display:flex;flex-direction:column;align-items:center;padding:4px 8px}.jw .jwmk small{font-weight:normal;font-size:10px}

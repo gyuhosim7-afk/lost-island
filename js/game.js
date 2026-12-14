@@ -101,7 +101,7 @@ function craft(r,times=1){let made=0;for(let i=0;i<times;i++){if(!canCraft(r))br
 function techState(t){if(G.techs[t.id])return'done';const why=[];if(rlvl()<t.lvl)why.push(`연구 Lv.${t.lvl}`);if(t.base&&baseStage()<t.base)why.push(`기지 ${t.base}단계`);
  if(t.needs&&!G.blds.some(b=>b.t==t.needs))why.push(`${BLD[t.needs].n} 필요`);if(t.disc&&!G.dex[t.disc])why.push(`${COLL_BY_ID[t.disc].n} 발견`);if(rpAvail()<t.cost)why.push(`연구점수 ${t.cost}`);return why.length?why:'ok';}
 function research(t){if(techState(t)!='ok')return;G.rspent+=t.cost;G.techs[t.id]=G.time;sfx('research');UI.toast(`연구 완료: ${t.n}`,'ok');FXR.screen('levelUp',{text:'RESEARCH!'});UI.dirty();}
-function gainRP(n,why){const before=rlvl();G.rp+=n;floatText(`연구 +${n}`,'#9fd8ff');const after=rlvl();if(after>before){UI.toast(`연구 레벨 ${after} 달성!`,'big');FXR.screen('levelUp',{text:'LEVEL '+after});sfx('level');}}
+function gainRP(n,why){n=Math.round(n*(1+accStats().rp));const before=rlvl();G.rp+=n;floatText(`연구 +${n}`,'#9fd8ff');const after=rlvl();if(after>before){UI.toast(`연구 레벨 ${after} 달성!`,'big');FXR.screen('levelUp',{text:'LEVEL '+after});sfx('level');}}
 function analyze(id){const c=COLL_BY_ID[id];if(!c||INV.count(id)<1)return;const labB=G.blds.some(b=>b.t=='advlab'&&powered(b))?2:G.blds.some(b=>b.t=='lab')?1.5:1;
  const shelf=G.blds.filter(b=>b.t=='bookshelf').length?1.1:1;const mult=(c.use=='research'||c.cat=='fossil'||c.cat=='artifact'?2:1)*labB*shelf;INV.remove(id,1);gainRP(Math.round(RARPTS[c.rar]*mult*.8+1),'analyze');sfx('research');}
 /* ---------- 도감 ---------- */
@@ -156,13 +156,13 @@ function envTemp(){const L=curL();if(L.depth)return 12+L.depth*5;const[tx,ty]=pT
  for(const b of G.blds){const d=BLD[b.t];if(!d.warm)continue;const dd=Math.hypot(b.x+.5-tx-.5,b.y+.5-ty-.5);if(dd<5)t+=d.warm*(1-dd/5);}
  const it=ITEMS[(INV.sel()||{}).id];if(it&&it.tool&&it.tool.kind=='torch')t+=3;const tt=L.tile(tx,ty);if(tt==T.WATER||tt==T.POND)t-=6;return t;}
 const bodyC=()=>(36.5+(G.p.tmp-50)*.06).toFixed(1);
-function survival(dt,sleeping){const p=G.p,run=p.anim=='run',k=sleeping?.3:1,hot=p.tmp>70?1.8:1;
- p.hun=clamp(p.hun-dt*.16*k*(run?1.5:1),0,100);p.thi=clamp(p.thi-dt*.26*k*hot*(run?1.4:1),0,100);
- if(!sleeping)p.fat=clamp(p.fat+dt*(run?.07:.035),0,100);
- const target=clamp(50+(envTemp()-20)*1.7,0,100);p.tmp+=(target-p.tmp)*Math.min(1,dt*.05);
- let dh=0;if(p.hun>35&&p.thi>30&&p.tmp>25&&p.tmp<75)dh+=.5*(sleeping?2:1);if(p.hun<=0)dh-=.6;if(p.thi<=0)dh-=.9;if(p.tmp<18)dh-=p.tmp<6?1.3:.5;if(p.tmp>84)dh-=.5;if(p.sick>0){p.sick-=dt;dh-=.25;}
+function survival(dt,sleeping){const p=G.p,run=p.anim=='run',k=sleeping?.3:1,hot=p.tmp>70?1.8:1,A=accStats();
+ p.hun=clamp(p.hun-dt*.16*k*(run?1.5:1)*(1-A.hun),0,100);p.thi=clamp(p.thi-dt*.26*k*hot*(run?1.4:1)*(1-A.thi),0,100);
+ if(!sleeping)p.fat=clamp(p.fat+dt*(run?.07:.035)*(1-A.fat),0,100);
+ let target=clamp(50+(envTemp()-20)*1.7,0,100);target+=(50-target)*A.warm;p.tmp+=(target-p.tmp)*Math.min(1,dt*.05);
+ let dh=0;if(p.hun>35&&p.thi>30&&p.tmp>25&&p.tmp<75)dh+=.5*(sleeping?2:1);if(p.hun<=0)dh-=.6;if(p.thi<=0)dh-=.9;if(p.tmp<18)dh-=p.tmp<6?1.3:.5;if(p.tmp>84)dh-=.5;if(p.sick>0){p.sick-=dt;dh-=.25;}dh+=A.hpReg;
  p.hp=clamp(p.hp+dh*dt,0,100);if(p.hp<=0)die();}
-function speedMul(){const p=G.p;let m=1;if(p.thi<20)m*=.8;if(p.fat>75)m*=.82;if(p.hun<10)m*=.9;const L=curL(),[tx,ty]=pTile(),t=L.tile(tx,ty);if(t==T.WATER||t==T.POND)m*=.55;if(t==T.SNOW||t==T.SWAMP)m*=.88;if(t==T.PATH||(bldAt(tx,ty)&&BLD[bldAt(tx,ty).t].tile))m*=1.15;return m;}
+function speedMul(){const p=G.p;let m=1+accStats().spd;if(p.thi<20)m*=.8;if(p.fat>75)m*=.82;if(p.hun<10)m*=.9;const L=curL(),[tx,ty]=pTile(),t=L.tile(tx,ty);if(t==T.WATER||t==T.POND)m*=.55;if(t==T.SNOW||t==T.SWAMP)m*=.88;if(t==T.PATH||(bldAt(tx,ty)&&BLD[bldAt(tx,ty).t].tile))m*=1.15;return m;}
 function die(){if(G.p.dead)return;G.p.dead=true;sfx('hurt');
  if(G.hard&&!NET.room){UI.toast('쓰러졌습니다...','big');setTimeout(()=>{deleteSave().then(()=>{UI.story([`${gDay()}일째, 당신의 생존 기록은 여기서 끝났습니다.`,`도감 ${Object.keys(G.dex).length}종 · 연구 레벨 ${rlvl()}`,'하드코어 모드에서는 죽으면 다시 시작해야 합니다.'],'처음으로');$('#story button').onclick=()=>location.href=location.pathname;});},1200);return;}
  const lost=dropGrave();UI.toast(lost?`쓰러졌습니다... 가방 속 물건 ${lost}개를 쓰러진 자리에 두고 왔습니다. (지도에 표시)`:'쓰러졌습니다... 정신을 차려보니 거점으로 돌아와 있습니다.','big');

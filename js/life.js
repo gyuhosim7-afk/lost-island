@@ -70,6 +70,7 @@ function swing(kind){const p=G.p;if(p.act||p.sleeping||p.dead)return;const an=ki
 function useSel(){const p=G.p;if(p.act||p.sleeping||p.dead)return;const s=INV.sel(),it=s&&ITEMS[s.id];
  if(RT.fish){if(RT.fish.st=='bite')catchFish();else{RT.fish=null;UI.toast('낚싯줄을 거뒀다.');}return;}
  if(!it){swing('gather');return;}
+ if(it.acc){equipAcc(s.id);return;}
  if(it.tool){if(it.tool.kind=='rod'){castRod(it);return;}if(it.tool.kind=='torch'){interact();return;}swing(it.tool.kind=='sickle'||it.tool.kind=='net'?'gather':'tool');return;}
  if(it.type=='weapon'){swing('attack');return;}
  if(it.id=='bottle'){const tg=findTarget();if(WATERY.has(tg.tile)){if(tg.tile==T.POND){INV.remove('bottle',1);INV.add('water_raw',1);sfx('water');}else UI.toast('바닷물은 마실 수 없다. 연못이나 호수를 찾자.','warn');}else UI.toast('물가를 바라보고 사용하세요.');return;}
@@ -80,7 +81,7 @@ function useSel(){const p=G.p;if(p.act||p.sleeping||p.dead)return;const s=INV.se
  swing('gather');}
 function applyHit(kind){const p=G.p,s=INV.sel(),it=s&&ITEMS[s.id],tg=findTarget();
  const tk=it&&it.tool?it.tool.kind:'hand',tier=it&&it.tool?it.tool.tier:0;
- if(tg.cre){const dmg=it&&it.dmg?it.dmg:tk=='axe'?3:tk=='pick'?2:1;tg.cre.damage(dmg+(p.hun<15?-1:0));sfx('hit');return;}
+ if(tg.cre){const dmg=it&&it.dmg?it.dmg:tk=='axe'?3:tk=='pick'?2:1;tg.cre.damage(dmg+accStats().dmg+(p.hun<15?-1:0));sfx('hit');return;}
  if(tk=='net'){const b=RT.bugs.filter(b=>b.lk==G.lk).map(b=>[b,Math.hypot(b.x-facingPt(14)[0],b.y-facingPt(14)[1])]).sort((a,c)=>a[1]-c[1])[0];
   if(b&&b[1]<22){RT.bugs.splice(RT.bugs.indexOf(b[0]),1);INV.add(b[0].id||b[0].c.id,1);sfx('pick');}else sfx('swish');return;}
  if(tg.node){collectNode(tg.node,tk,tier);return;}
@@ -105,6 +106,7 @@ function hitObj(tx,ty,tk,tier){const L=curL(),i=L.i(tx,ty),o=L.o[i],d=OBJ[o];if(
  const col=d.tool=='axe'?'#a8743c':d.tool=='pick'?'#9a9da6':d.tool=='shovel'?'#b8a478':'#5ab84a';spawnParts(tx*TS+8,ty*TS+6,col,4);sfx(d.tool=='pick'?'mine':d.tool=='axe'?'chop':'pick');
  if(hp>0){L.hp.set(i,hp);return;}L.hp.delete(i);
  for(const[id,a,b,ch]of d.drops){if(ch!=null&&Math.random()>ch)continue;const n=rint(Math.random,a,b);if(n>0)INV.add(id,n);}
+ mineRough(L,tx,ty,d);
  if(d.sp&&Math.random()<d.sp.ch){const ctx={reg:L.reg(tx,ty),depth:L.depth};let c=null;if(d.sp.id){c=COLL_BY_ID[d.sp.id];}else if(d.sp.src)c=rollColl(c=>c.src==d.sp.src,{...ctx,anyReg:d.sp.src!='shell'});else c=rollColl(c=>c.cat==d.sp.cat&&(c.src=='spawn'||c.src=='mine'||c.src=='dig'||c.src=='ruin'),ctx);if(c)INV.add(c.id,1);}
  L.o[i]=d.leave?OID[d.leave]:0;if(d.resp)L.resp.push({i,o,t:G.time+d.resp*(0.8+Math.random()*.4)});}
 function doAct(tx,ty,d){const L=curL(),i=L.i(tx,ty);
@@ -141,6 +143,7 @@ function interact(){const p=G.p;if(p.sleeping){wake();return;}if(p.act||p.dead)r
  if(tg.obj){swing('gather');return;}
 }
 function bldAct(b){const d=BLD[b.t];
+ if(b.t=='jewel'){UI.open('jewel');return;}
  if(d.bed){sleep(b);return;}
  if(b.t=='generator'){const fu=INV.count('coal')?'coal':INV.count('wood')?'wood':null;if(!fu){UI.toast(`연료 ${Math.ceil(b.data.fuel)}초 남음. 석탄이나 나무를 넣으세요.`);return;}INV.remove(fu,1);b.data.fuel+=fu=='coal'?120:40;sfx('craft');UI.toast(`연료 투입 (남은 시간 ${Math.ceil(b.data.fuel)}초)`,'ok');return;}
  if(d.store){if(d.power&&!powered(b))UI.toast('전력이 공급되지 않아 작동 중지 상태입니다.','warn');UI.openStore(b);return;}

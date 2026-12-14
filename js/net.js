@@ -62,7 +62,7 @@ function netTick(dt){if(!G)return;
  if(!NET.room){if(NET.token&&!G.hard){NET.cloudT+=dt;if(NET.cloudT>180){NET.cloudT=0;cloudSave('solo',true);}}return;}
  for(const id in NET.peers){const p=NET.peers[id];const k=Math.min(1,dt*12);p.rx+=(p.x-p.rx)*k;p.ry+=(p.y-p.ry)*k;}
  if(!NET.ws)return;const P=G.p;
- NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();netSend({t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:''});}
+ NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();netSend({t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)});}
  NET.diffT-=dt;if(NET.diffT<=0){NET.diffT=.5;netDiff();}
  if(NET.leader){NET.clockT-=dt;if(NET.clockT<=0){NET.clockT=3;netSend({t:'clock',time:G.time,weather:G.weather,ev:G.ev.active});}}
  NET.cloudT+=dt;if(NET.cloudT>120){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);}}
@@ -76,7 +76,7 @@ function netDiff(){const l=[];for(const k in G.layers){const L=G.layers[k];let s
 /* 다른 플레이어 그리기 */
 function drawPeers(ents){if(!NET.room)return;for(const id in NET.peers){const p=NET.peers[id];if(p.lk!=G.lk)continue;ents.push([p.ry,()=>{
   const an=PIDX[p.anim]?p.anim:'idle',n=PIDX[an].n,f=Math.floor(p.af||0)%n,[sx,sy]=playerFrame(an,p.dir||0,f);const x=Math.round(p.rx-12),y=Math.round(p.ry-28);
-  CX.drawImage(SHD(),Math.round(p.rx-8),Math.round(p.ry-3),16,6);CX.drawImage(SPR.get('player'),sx,sy,24,28,x,y,24,28);
+  CX.drawImage(SHD(),Math.round(p.rx-8),Math.round(p.ry-3),16,6);CX.drawImage(SPR.get('player'),sx,sy,24,28,x,y,24,28);drawAccOn(x,y,p.dir||0,an,p.cos);
   nameTag(p.name,p.rx,y-2,'#9ae0ff');if(p.say&&RT.time-p.sayT<5)bubble(p.say,p.rx,y-12);}]);}
  if(RT.say&&RT.time-RT.sayT<5){const P=G.p;ents.push([P.y+.1,()=>bubble(RT.say,P.x,P.y-42)]);}}
 function nameTag(s,x,y,col){CX.save();CX.font='5px "Galmuri11",monospace';CX.textAlign='center';const w=CX.measureText(s).width+4;CX.fillStyle='rgba(0,0,0,.55)';CX.fillRect(Math.round(x-w/2),y-6,Math.ceil(w),7);CX.fillStyle=col;CX.fillText(s,Math.round(x),y);CX.restore();}

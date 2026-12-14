@@ -4,7 +4,7 @@ function startNew(seed){const variant=pickVariant(seed);G=newState(seed,variant)
  for(const[k,n]of[['berry',4],['bottle',2],['water_clean',2],['fiber',3]])INV.add(k,n,true);rollWeather();G.weather.k='clear';tutStart();beginGame();
  UI.story(['폭풍우가 지나간 아침, 당신은 낯선 해변에서 눈을 떴다.','배는 부서졌고, 손에 남은 것은 몇 개의 열매와 빈 병뿐.','섬 한가운데서 이상한 빛이 맥동하고 있다.','살아남아, 이 섬의 비밀을 밝혀내자.'],'시작하기');
  if(variant)setTimeout(()=>UI.toast(`희귀한 섬 발견: ${VARIANTS[variant].n} — ${VARIANTS[variant].d}`,'big'),1500);}
-function beginGame(){$('#title').classList.remove('show');$('#game-ui').classList.add('show');rebuildBmap();RT.cre=[];RT.bugs=[];RT.nodes=[];UI.dirty();UI.drawHUD();resize();
+function beginGame(){accDirty();$('#title').classList.remove('show');$('#game-ui').classList.add('show');rebuildBmap();RT.cre=[];RT.bugs=[];RT.nodes=[];UI.dirty();UI.drawHUD();resize();
  setInterval(()=>saveGame(false),30000);}
 let last=performance.now(),fpsA=0,fpsN=0,FPS=60;
 function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);netTick(dt);}catch(e){console.error(e);}}UPD.tick(dt);render();perfTick((t-last0)/1000);

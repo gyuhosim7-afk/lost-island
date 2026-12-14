@@ -89,7 +89,7 @@ function drawPlayerEnt(p,lights){const sheet=SPR.get('player');const an=p.anim||
  CX.drawImage(SPR.get('shadow'),x+4,y+23);const s=INV.sel(),it=s&&ITEMS[s.id];const tool=it&&(it.tool||it.type=='weapon')&&an!='sleep'&&an!='hit';
  if(it&&(it.light||(it.tool&&it.tool.kind=='torch')))lights.push([p.x,p.y-12,(it.light||5)*TS,'#ffc070']);if(G.layers[G.lk].depth)lights.push([p.x,p.y-12,3.6*TS,'#8090b0']);
  const pt=tool&&PTOOL[an]&&PTOOL[an][dir]&&PTOOL[an][dir][f];const drawT=()=>{if(!pt)return;CX.save();CX.translate(x+pt[0],y+pt[1]);CX.rotate((pt[2]-45)*Math.PI/180);CX.drawImage(SPR.get(it.ic),-3,-13);CX.restore();};
- if(pt&&(dir==2||pt[3]))drawT();if(p.inv_t>0&&Math.floor(RT.time*20)%2)CX.globalAlpha=.5;CX.drawImage(sheet,sx,sy,PW,PH,x,y,PW,PH);CX.globalAlpha=1;if(pt&&!(dir==2||pt[3]))drawT();
+ if(pt&&(dir==2||pt[3]))drawT();if(p.inv_t>0&&Math.floor(RT.time*20)%2)CX.globalAlpha=.5;CX.drawImage(sheet,sx,sy,PW,PH,x,y,PW,PH);drawAccOn(x,y,dir,an,accVis(p.acc));CX.globalAlpha=1;if(pt&&!(dir==2||pt[3]))drawT();{const A=accStats();if(A.light)lights.push([p.x,p.y-12,A.light*TS,'#fff2a0']);}
  }
 function drawPlacement(){const m=RT.mouse,tx=Math.floor(m.wx/TS),ty=Math.floor(m.wy/TS);
  if(RT.demolish||RT.moveMode&&!RT.place){const b=bldAt(tx,ty);if(b){const d=BLD[b.t];CX.fillStyle=RT.demolish?'rgba(255,60,60,.35)':'rgba(80,160,255,.35)';CX.fillRect(b.x*TS,b.y*TS,d.w*TS,d.h*TS);}return;}
