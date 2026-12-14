@@ -134,11 +134,17 @@ function drawHero(g,dir,an,f){const C=HC,mir=dir==3,back=dir==2,side=dir&1,W=48;
 /* 주인공 스프라이트 시트: 사용자가 준 캐릭터 시트를 잘라 게임 격자(48×56)에 맞춘 이미지. 로드 전에는 코드로 그린 대체 그림 */
 const HERO_IMG=new Image();HERO_IMG.onload=()=>{SPR.cache.delete('player');SPR.rawc.delete('player');};
 HERO_IMG.src='assets/hero_sheet.png?v='+((document.querySelector('meta[name=build]')||{}).content||'');
+/* 새 시트: 손이 거의 안 흔들리므로 방향별 고정 손 위치 + 프레임 윗선(bob)만 따라감 */
+const HAND={0:[17,20],1:[9,-25],2:[17,20],3:[15,25]};
+function heroAnchor(fg,an,d,f){if(!/^(idle|walk|run|hit)$/.test(an))return;
+ const im=fg.getImageData(0,0,PW*2,PH*2).data;let top=0;
+ for(let y=0;y<PH*2;y++){let hit=0;for(let x=0;x<PW*2;x++)if(im[(y*PW*2+x)*4+3]>0){hit=1;break;}if(hit){top=y;break;}}
+ const[hx,ha]=HAND[d];PTOOL[an][d][f]=[hx,18+top/2,ha,0];}
 SPR.reg('player',()=>{const K=2,c=document.createElement('canvas');c.width=PW*4*K;c.height=PH*PANIMS.length*4*K;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
  const ready=HERO_IMG.complete&&HERO_IMG.naturalWidth>0;
  PANIMS.forEach(([an,n],a)=>{for(let d=0;d<4;d++)for(let f=0;f<n;f++){
-  const P=heroPose(d,an,f);PTOOL[an]=PTOOL[an]||[];PTOOL[an][d]=PTOOL[an][d]||[];let[tx,ty,ta]=P.T;if(d==3){tx=24-tx;ta=-ta;}PTOOL[an][d][f]=[tx,ty,ta,P.behind?1:0];
+  const P=heroPose(d,an,f);PTOOL[an]=PTOOL[an]||[];PTOOL[an][d]=PTOOL[an][d]||[];let[tx,ty,ta]=P.T;if(d==1)ta=-ta;else if(d==3)tx=24-tx;PTOOL[an][d][f]=[tx,ty,ta,P.behind?1:0];
   const fc=document.createElement('canvas');fc.width=PW*K;fc.height=PH*K;const fg=fc.getContext('2d');fg.imageSmoothingEnabled=false;
-  if(ready){fg.drawImage(HERO_IMG,f*PW*K,(a*4+d)*PH*K,PW*K,PH*K,0,0,PW*K,PH*K);}else{drawHero(fg,d,an,f);finHD(fc,{tex:.012});}
+  if(ready){fg.drawImage(HERO_IMG,f*PW*K,(a*4+d)*PH*K,PW*K,PH*K,0,0,PW*K,PH*K);heroAnchor(fg,an,d,f);}else{drawHero(fg,d,an,f);finHD(fc,{tex:.012});}
   const img=an=='hit'&&f==1?tint(fc,'#ff3030',.55):fc;g.drawImage(img,f*PW*K,(a*4+d)*PH*K);}});
  return HDK>1?hdMark(c,PW*4,PH*PANIMS.length*4,K):(()=>{const[c1,g1]=mk(PW*4,PH*PANIMS.length*4);g1.imageSmoothingEnabled=true;g1.drawImage(c,0,0,c1.width,c1.height);return c1;})();});

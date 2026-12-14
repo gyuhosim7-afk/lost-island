@@ -181,7 +181,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  /* ---------- HUD ---------- */
  hudT:0,update(dt){if(!G)return;this.hudT-=dt;if(this.hudT<=0){this.hudT=.2;this.drawHUD();roomBadge();tutBox();}if(this._d){this._d=false;this.drawHot();if(this.tab&&this.tab!='map'&&!this.st.drag&&!(this.tab=='settings'))this.renderPanel();}
   this.miniT=(this.miniT||0)-dt;if(this.miniT<=0){this.miniT=.4;this.drawMini();}},
- drawHUD(){const p=G.p,h=gHour(),w=curL().depth?'cave':pWeather();const bar=(ic,v,col,lbl,warn)=>`<div class="bar ${warn?'warn':''}">${img('ui:'+ic,16)}<div class="bt"><div style="width:${clamp(v,0,100)}%;background:${col}"></div></div><span>${lbl}</span></div>`;
+ drawHUD(){const p=G.p,h=gHour(),w=curL().depth?'cave':pWeather();const bar=(ic,v,col,lbl,warn)=>`<div class="bar ${warn?'warn':''}">${img('ui:'+ic,16)}<div class="bt"><div style="width:${clamp(v,0,100)}%;--c:${col}"></div></div><span>${lbl}</span></div>`;
   const tcol=p.tmp<25?'#5fb0ff':p.tmp>75?'#ff7040':'#7fe08a';
   const wic={clear:timeTok().n?'moon':'sun',cloudy:'cloud',rain:'rain',storm:'storm',fog:'fog',snow:'snow',blizzard:'blizzard',thunder:'thunder'}[w];
   const q=curQuest();const reg=curL().depth?`지하 동굴 ${curL().depth}층`:REG[playerReg()].n;
