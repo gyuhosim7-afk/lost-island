@@ -87,7 +87,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
 const WHITE_C=new Map();function whiteOf(img,k){let c=WHITE_C.get(k+img.width);if(!c){c=tint(img,'#ffffff',.85);WHITE_C.set(k+img.width,c);}return c;}
 function drawPlayerEnt(p,lights){const sheet=SPR.get('player');const an=p.anim||'idle',n=PIDX[an].n;let f=Math.floor(p.af)%n;if(p.act)f=Math.min(n-1,Math.floor(p.act.t/p.act.dur*n));if(RT.fish&&an=='tool')f=2;
  const dir=an=='sleep'?1:p.dir,[sx,sy]=playerFrame(an,dir,f),x=Math.round(p.x-12),y=Math.round(p.y-28);
- CX.drawImage(SPR.get('shadow'),x+4,y+23);const s=INV.sel(),it=s&&ITEMS[s.id];const tool=it&&(it.tool||it.type=='weapon')&&an!='sleep'&&an!='hit';
+ CX.drawImage(SPR.get('shadow'),x+4,y+23);const s=INV.sel(),it=s&&ITEMS[s.id];const tool=it&&(it.tool||it.type=='weapon')&&an!='sleep'&&an!='hit'&&an!='cheer';
  if(it&&(it.light||(it.tool&&it.tool.kind=='torch')))lights.push([p.x,p.y-12,(it.light||5)*TS,'#ffc070']);if(G.layers[G.lk].depth)lights.push([p.x,p.y-12,3.6*TS,'#8090b0']);
  const pt=tool&&PTOOL[an]&&PTOOL[an][dir]&&PTOOL[an][dir][f];const drawT=()=>{if(!pt)return;CX.save();CX.translate(x+pt[0],y+pt[1]);CX.rotate((pt[2]-45)*Math.PI/180);CX.drawImage(SPR.get(it.ic),-3,-13);CX.restore();};
  if(pt&&(dir==2||pt[3]))drawT();if(p.inv_t>0&&Math.floor(RT.time*20)%2)CX.globalAlpha=.5;VLT.drawOrbit(p,x,y,false);CX.drawImage(sheet,sx,sy,PW,PH,x,y,PW,PH);drawAccOn(x,y,dir,an,accVis(p.acc));VLT.drawOrbit(p,x,y,true);CX.globalAlpha=1;if(pt&&!(dir==2||pt[3]))drawT();{const A=accStats();if(A.light)lights.push([p.x,p.y-12,A.light*TS,'#fff2a0']);}

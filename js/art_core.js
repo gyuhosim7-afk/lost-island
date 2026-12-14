@@ -34,7 +34,7 @@ function flipH(cv){const[c,g]=mk(cv.width,cv.height);g.translate(c.width,0);g.sc
 
 /* ===== 플레이어 (24x28 프레임, 4방향 x 8 애니메이션 스프라이트 시트) ===== */
 const PW=24,PH=28,DIRS=['down','left','up','right'];
-const PANIMS=[['idle',2],['walk',4],['run',4],['gather',4],['attack',4],['hit',2],['tool',4],['sleep',2]];
+const PANIMS=[['idle',2],['walk',4],['run',4],['gather',4],['attack',4],['hit',2],['tool',4],['sleep',2],['cheer',2]];
 const PCOL={SK:'#f4caa0',SKS:'#d69a76',HAIR:'#3e2620',HAIRH:'#6e4232',HAIRD:'#2a1814',BAND:'#de4a3c',BANDH:'#ff7a5a',BANDS:'#9a2832',VEST:'#2e7480',VESTH:'#4a9aa2',VESTS:'#1e4e5a',SHIRT:'#f3e8cc',SHIRTS:'#cfbf98',PANT:'#b48c5a',PANTS:'#8a6a42',BOOT:'#5a3624',BOOTL:'#84563a',PACK:'#9a6434',PACKS:'#6a4222',STRAP:'#5a3420',BELT:'#3a2618',BUCKLE:'#f0c050',EYE:'#1c1422',BLUSH:'#f29a8a',MOUTH:'#a8584a'};
 const PTOOL={}; // PTOOL[anim][dir][f]=[x,y,angle,behind]
 function drawPlayer(g,dir,an,f,hit){

@@ -211,7 +211,7 @@ function meteorTick(dt){if(!evActive('meteor')||G.lk!='s')return;RT.metT=(RT.met
 function updMeteors(dt){const M=RT.meteors||[];for(let i=M.length-1;i>=0;i--){const m=M[i];m.t+=dt;if(m.t>=1){M.splice(i,1);const L=surf();if(freeTile(L,m.tx,m.ty)){L.setObj(m.tx,m.ty,'meteor');}RT.shakeScreen=.4;spawnParts(m.tx*TS+8,m.ty*TS+8,'#ffb040',16);sfx('boom');}}}
 /* ===== 퀘스트 ===== */
 const QAPI={dexCount:()=>DEX.count(),inHouse:(x,y)=>!!inHouse(x,y),rlvl:()=>rlvl()};
-function questTick(){const q=QUESTS.find(q=>!G.qdone[q.id]);if(!q)return;const g=Object.assign({},G,QAPI);if(q.chk(g)){G.qdone[q.id]=G.time;for(const k in q.rw)if(q.rw[k])INV.add(k,q.rw[k]);UI.toast(`퀘스트 완료: ${q.n}`,'big');FXR.screen('questComplete',{});sfx('level');}}
+function questTick(){const q=QUESTS.find(q=>!G.qdone[q.id]);if(!q)return;const g=Object.assign({},G,QAPI);if(q.chk(g)){G.qdone[q.id]=G.time;for(const k in q.rw)if(q.rw[k])INV.add(k,q.rw[k]);UI.toast(`퀘스트 완료: ${q.n}`,'big');G.p.cheerT=1.6;FXR.screen('questComplete',{});sfx('level');}}
 function curQuest(){return QUESTS.find(q=>!G.qdone[q.id]);}
 /* ===== 파티클 ===== */
 function spawnParts(x,y,col,n,kind){for(let i=0;i<n;i++)RT.parts.push({x,y,vx:(Math.random()-.5)*60,vy:-Math.random()*60-(kind=='z'||kind=='heart'?10:20),t:0,life:kind=='z'||kind=='heart'?1.6:.5+Math.random()*.4,col,kind,lk:G.lk});}
@@ -231,8 +231,9 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
   if(RT.joy&&(RT.joy.x||RT.joy.y)){mx=RT.joy.x;my=RT.joy.y;}const m=Math.hypot(mx,my);
   if(m>.15){mx/=Math.max(1,m);my/=Math.max(1,m);const run=(K.ShiftLeft||K.ShiftRight||RT.runToggle)&&p.fat<95;const sp=(run?86:54)*speedMul()*dt;moveEnt(p,mx*sp,my*sp,4,'p');
    p.dir=Math.abs(mx)>Math.abs(my)?(mx<0?1:3):(my<0?2:0);p.anim=run?'run':'walk';if(RT.fish)RT.fish=null;RT.obs=null;}else if(!RT.fish)p.anim='idle';}
+ if(p.cheerT>0){p.cheerT-=dt;if(p.anim=='idle'&&!p.act&&!p.sleeping)p.anim='cheer';}else if(p.anim=='cheer')p.anim='idle';
  if(p.hurtT>0&&!p.act&&!p.sleeping)p.anim='hit';
- const fps={idle:2,walk:8,run:12,gather:10,attack:9,tool:9,hit:6,sleep:1.2}[p.anim]||6;if(!(RT.fish&&p.anim=='tool'))p.af+=dt*fps;
+ const fps={idle:2,walk:8,run:12,gather:10,attack:9,tool:9,hit:6,sleep:1.2,cheer:5}[p.anim]||6;if(!(RT.fish&&p.anim=='tool'))p.af+=dt*fps;
  updObserve(dt);updFish(dt);
  for(const c of RT.cre)if(c.lk==G.lk&&Math.hypot(c.x-p.x,c.y-p.y)<34*TS)c.update(Math.min(dt,.05));
  updBugs(dt);spawnTick(dt);meteorTick(dt);updMeteors(dt);
