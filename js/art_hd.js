@@ -123,3 +123,43 @@ SPR.reg('cdeco',(v)=>{v=+v;const r=mulberry(v*97+11);return mkS(16,16,g=>{const 
  else if(k==10){for(let i=0;i<5;i++){const a=-2.6+i*.5;for(let s=0;s<6;s++)Pp(g,s>4?'#5ab0a0':'#2a6a6a',8+Math.cos(a)*s,13+Math.sin(a)*s*.9);}}
  else{R(g,'#d8d0c0',4,11,7,1);Pp(g,'#d8d0c0',3,10);Pp(g,'#d8d0c0',11,12);E(g,'#d8d0c0',12,9,1.6,1.4);Pp(g,'#1a1420',12,9);}
 },{shade:false});});
+
+/* ===== HD 마감 패스: 생물·플레이어·건물 =====
+   1) 색 경계 안쪽 윤곽선  2) 가장자리 거리 기반 입체 음영(왼쪽 위 광원, 디더링)  3) 미세 질감  4) 색 윤곽선 */
+function finHD(cv,o={}){const g=cv.getContext('2d'),w=cv.width,h=cv.height,id=g.getImageData(0,0,w,h),d=id.data,out=new Uint8ClampedArray(d);
+ const A=(x,y)=>x<0||y<0||x>=w||y>=h?0:d[(y*w+x)*4+3],lum=i=>d[i]*.3+d[i+1]*.59+d[i+2]*.11,seed=o.seed||7,tex=o.tex==null?.035:o.tex;
+ const run=(x,y,dx,dy)=>{let n=0;while(n<4){x+=dx;y+=dy;if(A(x,y)<=20)break;n++;}return n;};
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]<=20)continue;
+  let f=1;const L0=lum(i);
+  // 안쪽 윤곽: 오른쪽/아래 이웃이 확연히 밝으면 이 픽셀을 어둡게 (어두운 쪽에 선)
+  for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1]]){if(A(x+dx,y+dy)>20){const j=((y+dy)*w+x+dx)*4;if(lum(j)-L0>46){f*=.8;break;}}}
+  // 입체 음영
+  const up=run(x,y,0,-1),lf=run(x,y,-1,0),dn=run(x,y,0,1),rt=run(x,y,1,0),b=BAYER[y&3][x&3]/16;
+  const tl=Math.min(up,lf+1),br=Math.min(dn,rt+1);
+  if(tl==0)f*=1.22;else if(tl==1)f*=b<.5?1.12:1.04;else if(tl==2&&b<.25)f*=1.05;
+  if(br==0)f*=.72;else if(br==1)f*=b<.5?.84:.92;else if(br==2&&b<.3)f*=.94;
+  if(tex)f*=1+(hsh(x,y,seed)-.5)*2*tex;
+  for(let c=0;c<3;c++){const v=d[i+c];out[i+c]=f>1?v+(255-v)*Math.min(1,(f-1)*1.15):v*f;}
+  // 그림자 쪽은 살짝 푸르게, 밝은 쪽은 따뜻하게
+  if(f<.9){out[i+2]=Math.min(255,out[i+2]+8);}else if(f>1.1){out[i]=Math.min(255,out[i]+6);}}
+ if(o.outline!==false)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]>20)continue;let nb=-1;
+  if(A(x,y-1)>20)nb=((y-1)*w+x)*4;else if(A(x,y+1)>20)nb=((y+1)*w+x)*4;else if(A(x-1,y)>20)nb=(y*w+x-1)*4;else if(A(x+1,y)>20)nb=(y*w+x+1)*4;
+  if(nb>=0){out[i]=d[nb]*.25+8;out[i+1]=d[nb+1]*.22+6;out[i+2]=d[nb+2]*.28+14;out[i+3]=255;}}
+ g.putImageData(new ImageData(out,w,h),0,0);return cv;}
+/* 생물: HD 마감 */
+SPR.reg('cre',(id,dir,f)=>{const c=COLL_BY_ID[id],sp=c.cre;return finHD(mkS(sp.W,sp.W,g=>creDraw(g,sp,+dir,+f),false),{seed:c.seed||3,tex:.05});});
+/* 플레이어: 프레임마다 HD 마감 */
+SPR.reg('player',()=>{const[c,g]=mk(PW*4,PH*PANIMS.length*4);
+ PANIMS.forEach(([an,n],a)=>{for(let d=0;d<4;d++)for(let f=0;f<n;f++){const[fc,fg]=mk(PW,PH);drawPlayer(fg,d,an,f);finHD(fc,{tex:.025});
+  if(an=='hit'&&f==1)g.drawImage(tint(fc,'#ff3030',.55),f*PW,(a*4+d)*PH);else g.drawImage(fc,f*PW,(a*4+d)*PH);}});return c;});
+/* 건물: mkS가 finHD를 쓰도록 잠시 전환 */
+let FIN_HD=false;
+const _mkS0=mkS;mkS=function(w,h,fn,o){if(!FIN_HD)return _mkS0(w,h,fn,o);const[c,g]=mk(w,h);fn(g,c);if(o!==false)finHD(c,Object.assign({tex:.04},o||{}));return c;};
+SPR.reg('bld',(t,rot,f)=>{FIN_HD=true;try{return BGEN[t](rot||0,f==null?0:f);}finally{FIN_HD=false;}});
+/* 고대 나무 (신전 숲의 수호목): 클러스터 캐노피 + 빛나는 수액 */
+SPR.reg('ancienttree',()=>{const r=mulberry(77),W=88,Hh=104,P=['#0c2430','#103a44','#155a5c','#1d7a72','#2aa08e','#5ad0b4','#b8f8e4'];return mkS(W,Hh,g=>{
+ bark(g,44,50,Hh-4,16,r,{roots:10,flare:10,pal:['#141018','#241c22','#3a2e2e','#54443a','#6e5c48','#8a765a']});branch(g,42,60,20,44,3);branch(g,46,58,70,40,3);
+ for(let i=0;i<5;i++){const x=36+i*4;for(let y=62;y<Hh-8;y++)if(hsh(x,y,5)<.8)Pp(g,y%6<3?'#5af0d8':'#2ab8a8',x+Math.round(Math.sin(y*.3+i)*.7),y);}
+ const cl=clumpsIn(r,20,44,36,34,26,10,15);cl.push({x:44,y:14,r:13},{x:16,y:40,r:12},{x:72,y:40,r:12});canopy(g,W,Hh,cl,P,177,{bright:-.1});
+ for(let i=0;i<46;i++){const x=6+r()*76,y=4+r()*60;if(hsh(x|0,y|0,9)<.5){Pp(g,i%3?'#fff8c0':'#ffffff',x,y);if(i%5==0){Pp(g,'#fff0a0',x-1,y);Pp(g,'#fff0a0',x+1,y);Pp(g,'#fff0a0',x,y-1);Pp(g,'#fff0a0',x,y+1);}}}
+ for(let i=0;i<10;i++){const x=14+r()*60;let y=54+r()*8;for(let k=0;k<6+r()*12;k++)Pp(g,k%3?P[3]:P[5],x,y+k);}});});
