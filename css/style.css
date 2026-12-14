@@ -92,3 +92,28 @@ body.touch #botwrap{bottom:8px}body.touch #hotbar .hs{width:38px;height:38px}
 @media (max-width:760px){.bt{width:64px}#hud{right:110px}#mini{width:96px;height:96px}#menubtns{top:110px}#menubtns span{display:none}#menubtns button{min-width:0}.quest-t{display:none}.g8{grid-template-columns:repeat(8,38px)}.slot{width:38px;height:38px}.hs{width:36px;height:36px}#botwrap{bottom:150px}body.touch #botwrap{bottom:8px;transform:translateX(-50%) scale(.85)}}
 .mapscroll{flex:1;overflow:auto;background:#0a0c14;border:2px solid #000;touch-action:pan-x pan-y}
 #panel.show~#toasts{top:auto;bottom:14px}
+/* ===== 따뜻한 나무 질감 픽셀 UI ===== */
+:root{--wood:#6b4128;--wood2:#8a5634;--woodl:#c88a4e;--woodd:#3a2014;--parch:#f0d6a8;--parch2:#e2c08a;--ink:#3a2418}
+.pwin{background:linear-gradient(var(--wood2),var(--wood));border:3px solid var(--woodd);box-shadow:inset 0 0 0 3px var(--woodl),inset 0 0 0 5px var(--woodd),0 14px 50px #000;border-radius:6px}
+.phead{background:var(--woodd);border-bottom:3px solid var(--woodl)}
+.pbody{background:repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 2px,transparent 2px 6px),#4a2c1c;margin:6px;border:3px solid var(--woodd);box-shadow:inset 0 0 0 2px #2a160e;border-radius:3px}
+button{background:linear-gradient(#e8a85a,#c07a38);color:#2a160e;border:2px solid var(--woodd);box-shadow:inset 0 2px 0 #ffd08a,inset 0 -2px 0 #8a4e22;font-weight:bold;border-radius:4px}
+button.on{background:linear-gradient(#ffd86a,#e8a83a);box-shadow:inset 0 2px 0 #fff0b0,inset 0 -2px 0 #a86a1a,0 0 0 2px #ffe8a0}
+button:disabled{filter:grayscale(.6)}button.danger{background:linear-gradient(#e06a4a,#a83a2a);color:#fff}
+.slot,.hs{background:var(--parch);border:2px solid var(--woodd);box-shadow:inset 0 -3px 0 var(--parch2),inset 0 0 0 1px #fff2d2;border-radius:4px}
+.slot.hb{background:#f6e2b8}.hs small{color:#8a5634}.hs b,.slot b{color:#fff}
+.hs.sel,.slot.sel{border-color:#2a160e;box-shadow:inset 0 -3px 0 var(--parch2),0 0 0 2px #ffd86a,0 0 10px #ffd86a}
+#hotbar{background:linear-gradient(var(--wood2),var(--wood));border:3px solid var(--woodd);box-shadow:inset 0 0 0 2px var(--woodl);border-radius:6px;padding:5px}
+.bars,.clock,#menubtns button{border-radius:6px}
+.bars,.clock{background:linear-gradient(rgba(138,86,52,.92),rgba(107,65,40,.92));border:3px solid var(--woodd);box-shadow:inset 0 0 0 2px var(--woodl)}
+.bt{background:#2a160e;border-color:#2a160e;box-shadow:none;border-radius:2px}
+.quest-t{background:rgba(58,32,20,.82);border-left:4px solid #ffd86a;border-radius:0 6px 6px 0}
+#mini{border:3px solid var(--woodd);box-shadow:inset 0 0 0 2px var(--woodl),0 0 0 2px var(--woodl);border-radius:8px}
+.row,.detail,.regrew,.dexd .desc{background:rgba(240,214,168,.1);border:2px solid var(--woodd);border-radius:4px}
+.dcell{background:var(--parch);color:var(--ink);border:2px solid var(--woodd);box-shadow:inset 0 -3px 0 var(--parch2);border-radius:4px}
+.dcell.got{background:#fff2d6;box-shadow:inset 0 -3px 0 var(--parch2),inset 0 0 0 2px var(--rc)}.dcell .no{color:#8a5634}.dcell.got .nm{color:var(--ink);font-weight:bold}
+.dbig,#dexanim{background:radial-gradient(circle,#fff2d6,var(--parch2));border:3px solid var(--woodd);border-radius:6px}
+.sub{color:#ffd86a;text-shadow:1px 1px 0 #2a160e}.dim{color:#d8b890}.toast{background:rgba(58,32,20,.92);border:2px solid var(--woodd);border-radius:5px}
+.ptabs button:not(.on){background:linear-gradient(#a8703e,#7a4a26);color:#f6dcb0;box-shadow:inset 0 2px 0 #c88a4e}
+.tbox{background:rgba(74,44,28,.92);border:3px solid var(--woodd);box-shadow:inset 0 0 0 3px var(--woodl),0 10px 40px #000;border-radius:8px}
+#discover{border-radius:8px}
