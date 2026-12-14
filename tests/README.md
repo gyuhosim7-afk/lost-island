@@ -9,3 +9,4 @@ node tests/e2e_ending.js 2024  # 퀘스트 q1~q10을 엔딩까지 진행 (시드
 node tests/audio_check.js      # 분위기 전환·위험 층·음량(RMS/피크) 측정
 node tests/pressure_check.js   # 유품 가방, 밤 습격(예고·방어·빈집 손실), 낙뢰, 하드코어
 ```
+- `multiplayer_check.js` — 두 브라우저로 방 만들기/참가, 위치·월드·건물·채팅·시간 동기화, 클라우드 저장 확인 (로컬 서버 필요)

@@ -214,7 +214,7 @@ function floatAt(s,x,y,col){RT.floats.push({s,col,x,y,t:0});}
 /* ===== 메인 업데이트 ===== */
 let acc1=0,acc2=0,acc4=0;
 function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
- let gdt=dt;if(p.sleeping){const sc=p.sleeping=='bed'?32:22;gdt=dt*sc;p.fat=clamp(p.fat-gdt*(p.sleeping=='bed'?.5:.3),0,100);const h=gHour();
+ let gdt=dt;if(p.sleeping){const sc=p.sleeping=='bed'?32:22;gdt=NET.room?dt:dt*sc;if(NET.room)p.fat=clamp(p.fat-dt*sc*(p.sleeping=='bed'?.5:.3),0,100);p.fat=clamp(p.fat-gdt*(p.sleeping=='bed'?.5:.3),0,100);const h=gHour();
   if(p.fat<=0&&h>=6&&h<19||p.fat<=0&&RT.sleepCnt>40||(h>=6.2&&h<6.6&&p.fat<45)){wake('상쾌하게 일어났다.');}if(p.sleeping=='ground'&&p.hp<20)wake('추위에 몸이 떨려 깨어났다!');RT.sleepCnt=(RT.sleepCnt||0)+dt;}else RT.sleepCnt=0;
  G.time+=gdt;if(G.time>=G.weather.until)rollWeather();G.ev.active=G.ev.active.filter(e=>e.until>G.time);
  if(!p.dead){survival(gdt,!!p.sleeping);if(p.fat>=100&&!p.sleeping){UI.toast('너무 피곤해서 그 자리에 쓰러져 잠들었다...','warn');sleep(null);}}

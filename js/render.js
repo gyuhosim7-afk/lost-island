@@ -59,7 +59,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
  if(RT.drops)for(const d of RT.drops)if(d.lk==G.lk)ents.push([d.y,()=>drawAt(SPR.get(ITEMS[d.id].ic),d.x,d.y+Math.sin(RT.time*4)*1)]);
  if(G.graves)for(const gv of G.graves)if(gv.lk==G.lk)ents.push([gv.y,()=>{drawAt(SPR.get(ITEMS.backpack?ITEMS.backpack.ic:'missing'),gv.x,gv.y+1);if(Math.sin(RT.time*4)>0){CX.fillStyle='#ffd86a';CX.fillRect(Math.round(gv.x)-1,Math.round(gv.y)-22,2,4);CX.fillRect(Math.round(gv.x)-1,Math.round(gv.y)-16,2,2);}}]);
  if(RT.strike&&G.lk=='s'){const s=RT.strike,k=1-s.t/s.T,r=20;CX.globalAlpha=.25+.45*k*(Math.sin(RT.time*30)*.5+.5);CX.fillStyle='#ffe060';CX.beginPath();CX.ellipse(s.x,s.y,r,r*.55,0,0,6.283);CX.fill();CX.globalAlpha=.9;CX.strokeStyle='#fff6c0';CX.lineWidth=1;CX.beginPath();CX.ellipse(s.x,s.y,r*k,r*.55*k,0,0,6.283);CX.stroke();CX.globalAlpha=1;}
- ents.sort((a,b)=>a[0]-b[0]);for(const e of ents)e[1]();
+ drawPeers(ents);ents.sort((a,b)=>a[0]-b[0]);for(const e of ents)e[1]();
  // 곤충(공중)
  for(const b of RT.bugs){if(b.lk!=G.lk)continue;const img=SPR.get('coll:'+b.c.id+':'+(Math.floor(b.fl)%2));CX.save();CX.translate(Math.round(b.x),Math.round(b.y-6));CX.rotate(Math.round(b.ang/(Math.PI/4))*(Math.PI/4));CX.drawImage(img,-8,-8);CX.restore();
   if(b.c.use=='light'||b.c.rar>=3)lights.push([b.x,b.y-6,TS*1.5,b.c.id=='c_firefly'?'#e0ff80':RARC[b.c.rar]]);}

@@ -147,3 +147,11 @@ body.touch #tbtns button{font-size:13px;line-height:1.1;padding:0}
 .dexlist{flex:1;min-height:0;overflow:auto;padding-right:4px}
 .dsec{margin:8px 0 12px}.dsech{position:relative;font-weight:bold;color:#ffd86a;padding:4px 8px;background:rgba(58,32,20,.85);border:2px solid var(--woodd);border-radius:4px;overflow:hidden;text-shadow:1px 1px 0 #2a160e}
 .dsech small{color:#f0d6a8;margin-left:6px}.dsech i{position:absolute;left:0;bottom:0;height:3px;background:#ffd86a}
+/* 온라인 */
+#online{margin-top:10px;text-align:left}.osub{color:#ffd86a;font-size:13px;margin:6px 0}.orow{display:flex;gap:6px;margin:6px 0}.orow input{flex:1;min-width:0;font:inherit;background:#0b0d14;color:var(--tx);border:2px solid var(--woodd);padding:6px;border-radius:4px}
+.orow button{white-space:nowrap;padding:6px 10px}.omsg{font-size:12px;color:#ffb0a0;min-height:16px}#o-code{text-transform:uppercase;max-width:90px}
+#roombadge{position:fixed;right:8px;top:calc(156px + 7*36px);z-index:5;background:rgba(58,32,20,.88);border:2px solid var(--woodd);border-radius:6px;padding:5px 8px;font-size:11px;max-width:160px;pointer-events:none}
+#roombadge b{color:#9ae0ff}#roombadge .warn{color:#ff8a6a}
+#chatin{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);width:min(90vw,420px);display:none;z-index:30;font:inherit;font-size:14px;padding:8px 10px;border:3px solid var(--woodd);border-radius:6px;background:#fff2d6;color:#3a2418}
+#chatin.show{display:block}
+.toast.chat{background:rgba(20,40,60,.92);border-color:#3a6a8a}
