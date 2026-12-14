@@ -117,3 +117,24 @@ button:disabled{filter:grayscale(.6)}button.danger{background:linear-gradient(#e
 .ptabs button:not(.on){background:linear-gradient(#a8703e,#7a4a26);color:#f6dcb0;box-shadow:inset 0 2px 0 #c88a4e}
 .tbox{background:rgba(74,44,28,.92);border:3px solid var(--woodd);box-shadow:inset 0 0 0 3px var(--woodl),0 10px 40px #000;border-radius:8px}
 #discover{border-radius:8px}
+/* ===== 터치 기기 배치 ===== */
+body.touch.pan #joy,body.touch.pan #tbtns{display:none}
+body.touch #tbtns button{font-size:13px;line-height:1.1;padding:0}
+@media (max-width:760px){
+ body.touch #joy{bottom:84px;left:14px;width:120px;height:120px}body.touch #joy i{left:35px;top:35px}
+ body.touch #tbtns{bottom:84px;right:12px;gap:8px}
+ body.touch #tbtns button{width:58px;height:58px}body.touch #tb-use{width:76px;height:76px}
+ body.touch #hint{bottom:220px}body.touch #placebar{bottom:220px}
+ body.touch #hud{transform:scale(.82);transform-origin:top left;right:auto;max-width:calc((100vw - 120px)/.82)}
+}
+@media (max-height:520px) and (orientation:landscape){
+ body.touch #hud{transform:scale(.72);transform-origin:top left;right:auto;max-width:calc((100vw - 260px)/.72)}
+ body.touch #mini{width:84px;height:84px}
+ body.touch #menubtns{top:98px;gap:3px}body.touch #menubtns span{display:none}body.touch #menubtns button{min-width:0;padding:2px 5px}body.touch #menubtns img{width:18px;height:18px}
+ body.touch #tbtns{right:62px;bottom:14px;gap:8px}
+ body.touch #tbtns button{width:56px;height:56px}body.touch #tb-use{width:72px;height:72px}
+ body.touch #joy{left:16px;bottom:14px;width:110px;height:110px}body.touch #joy i{left:30px;top:30px}
+ body.touch #botwrap{bottom:4px;transform:translateX(-50%) scale(.8);transform-origin:bottom center}
+ body.touch #hint{bottom:70px}body.touch #placebar{bottom:70px}
+ .pwin{max-height:96vh}
+}

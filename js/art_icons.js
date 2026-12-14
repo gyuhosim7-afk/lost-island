@@ -141,7 +141,8 @@ const UIIC={
  food:g=>ICONS.meat(g,1),
  water:g=>{Tri(g,'#3aa0f0',8,1,4,9,12,9);E(g,'#3aa0f0',8,10,4,4);E(g,'#a8e0ff',6,10,1.3,2);},
  temp:g=>{R(g,'#e8e0d0',6,1,4,10);E(g,'#e83a3a',8,12,3,3);R(g,'#e83a3a',7,5,2,7);Pp(g,'#fff',7,3);},
- fatigue:g=>{E(g,'#ffe070',8,8,6,6);E(g,'rgba(0,0,0,0)',11,6,5,5);g.clearRect(0,0,0,0);E(g,'#20283a',11,6,4.5,4.5);},
+ fatigue:g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const a=(x-6.5)**2+(y-9.5)**2,b=(x-9)**2+(y-7.5)**2;if(a<=25&&b>16){const e=a>17||b<21;Pp(g,e?'#d8b040':(x+y<14?'#fff4b0':'#ffe070'),x,y);}}
+  const Z=(c,x,y,s)=>{R(g,c,x,y,s,1);for(let i=1;i<s-1;i++){Pp(g,c,x+s-1-i,y+i);Pp(g,c,x+s-2-i,y+i);}R(g,c,x,y+s-1,s,1);};Z('#f0ecff',9,0,6);},
  sun:g=>{for(let i=0;i<8;i++){const t=i/8*6.28;Ln(g,'#ffc830',8+Math.cos(t)*5,8+Math.sin(t)*5,8+Math.cos(t)*7,8+Math.sin(t)*7);}E(g,'#ffd84a',8,8,4,4);E(g,'#fff4b0',7,7,1.5,1.5);},
  moon:g=>{E(g,'#f0e8b0',8,8,6,6);E(g,'#20283a',11,6,5,5);},
  cloud:g=>{E(g,'#d8e0ea',6,9,4,3);E(g,'#e8eef6',10,8,4.5,3.5);R(g,'#c8d0dc',3,10,12,2);},
