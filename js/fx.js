@@ -15,6 +15,4 @@ const SFXD={pick:[[660,990,.08,'square']],chop:[[180,120,.07,'square']],mine:[[3
  water:[[500,800,.1,'sine']],dig:[[120,90,.08,'triangle']],plant:[[500,700,.06,'sine']],hurt:[[300,100,.15,'sawtooth']],disc:[[660,880,.08,'square'],[880,1320,.12,'square']],
  rare:[[523,784,.1,'square'],[659,988,.1,'square'],[784,1568,.25,'square']],level:[[523,523,.08,'square'],[659,659,.08,'square'],[784,784,.08,'square'],[1047,1047,.2,'square']],
  research:[[440,880,.15,'triangle']],chest:[[220,440,.1,'square'],[440,660,.1,'square']],door:[[150,100,.2,'triangle']],cast:[[800,300,.15,'sine']],bite:[[900,1200,.06,'square'],[900,1200,.06,'square']],boom:[[90,40,.35,'sawtooth']]};
-function sfx(n){if(!AC||VOL<=0)return;const seq=SFXD[n];if(!seq)return;let t=AC.currentTime;for(const[f0,f1,d,type]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);
- g.gain.setValueAtTime(.08*VOL,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.9;}}
-function initAudio(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}if(AC&&AC.state=='suspended')AC.resume();}
+/* sfx·initAudio는 audio.js */

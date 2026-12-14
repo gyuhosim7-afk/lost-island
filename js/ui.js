@@ -43,7 +43,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   const sc=this.panel.querySelector('.pbody');const keep=sc?sc.scrollTop:0;const sc2=this.panel.querySelector('.scroll2');const keep2=sc2?sc2.scrollTop:0;
   this.panel.innerHTML=`<div class="pwin pw-${t}">${head}<div class="pbody">${body}</div></div>`;const nb=this.panel.querySelector('.pbody');if(nb&&this.keepScroll)nb.scrollTop=keep;const n2=this.panel.querySelector('.scroll2');if(n2&&this.keepScroll)n2.scrollTop=keep2;this.keepScroll=false;
   if(t=='map')this.drawMap();if(t=='dex'&&this.st.dexSel)this.animDex();},
- onPanelInput(e){const t=e.target;if(t.id=='vol'){VOL=+t.value/100;localStorage.setItem('li_vol',VOL);}if(t.id=='zoom'){ZOOM=+t.value/100;localStorage.setItem('li_zoom',ZOOM);resize();}},
+ onPanelInput(e){const t=e.target;if(t.id=='vol'){VOL=+t.value/100;localStorage.setItem('li_vol',VOL);setVolumes();}if(t.id=='mvol'){MVOL=+t.value/100;localStorage.setItem('li_mvol',MVOL);setVolumes();}if(t.id=='avol'){AVOL=+t.value/100;localStorage.setItem('li_avol',AVOL);setVolumes();}if(t.id=='zoom'){ZOOM=+t.value/100;localStorage.setItem('li_zoom',ZOOM);resize();}},
  onPanelClick(e){const b=e.target.closest('[data-tab],[data-act],[data-slot]');if(!b)return;
   if(b.dataset.tab&&b.closest('.ptabs')){this.open(b.dataset.tab);return;}
   if(b.dataset.slot!=null&&!b.dataset.act){const from=b.dataset.from||'p',i=+b.dataset.slot;if(this.tab=='store'){this.transfer(from,i);return;}this.st.invSel=i;this.keepScroll=true;this.renderPanel();return;}
@@ -155,7 +155,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   const[px,py]=pTile();g.fillStyle='#fff';g.strokeStyle='#e33';g.lineWidth=2;g.beginPath();g.arc(px*z,py*z,2+z,0,7);g.fill();g.stroke();
   const wrap=cv.parentElement;wrap.scrollLeft=px*z-wrap.clientWidth/2;wrap.scrollTop=py*z-wrap.clientHeight/2;},
  /* ---------- 탭: 설정 ---------- */
- P_settings(){const sh=this.st.sheet||'player';let h=`<div class="cols"><div><div class="sub">설정</div><label>효과음 <input type="range" id="vol" min="0" max="100" value="${VOL*100}"></label><label>화면 확대 <input type="range" id="zoom" min="60" max="160" step="10" value="${ZOOM*100}"></label>
+ P_settings(){const sh=this.st.sheet||'player';let h=`<div class="cols"><div><div class="sub">설정</div><label>효과음 <input type="range" id="vol" min="0" max="100" value="${VOL*100}"></label><label>배경음악 <input type="range" id="mvol" min="0" max="100" value="${MVOL*100}"></label><label>환경음 <input type="range" id="avol" min="0" max="100" value="${AVOL*100}"></label><label>화면 확대 <input type="range" id="zoom" min="60" max="160" step="10" value="${ZOOM*100}"></label>
   <div class="btns">그래픽 ${[['auto','자동'],['high','높음'],['low','저사양']].map(([k,n])=>`<button data-act="qual" data-v="${k}" class="${QUAL==k?'on':''}">${n}</button>`).join('')}${QUAL=='auto'&&LOWQ?'<span class="dim"> (현재 저사양)</span>':''}</div>
   <div class="btns"><button data-act="save">지금 저장</button><button data-act="newgame" class="danger">새 게임</button></div><p class="dim">자동 저장: 30초마다 · 시드 ${G.seed}${G.variant?` · 변종 섬: ${VARIANTS[G.variant].n}`:''}</p>
   <div class="sub">조작법</div><table class="keys"><tr><th>WASD/방향키</th><td>이동 (Shift 달리기)</td></tr><tr><th>Space / 좌클릭</th><td>도구 사용 · 공격 · 채집</td></tr><tr><th>E / 우클릭</th><td>상호작용 · 관찰 · 줍기 · 수면</td></tr><tr><th>1~8 / 휠</th><td>핫바 선택</td></tr><tr><th>I C B K R M</th><td>인벤토리·제작·건축·도감·연구·지도</td></tr><tr><th>Esc</th><td>닫기 / 설정</td></tr></table>
