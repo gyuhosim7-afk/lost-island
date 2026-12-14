@@ -66,6 +66,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
    case'claim':claimRegion(+v);break;
    case'tech':{const t=TECHS.find(t=>t.id==v);research(t);break;}
    case'save':saveGame(true);break;
+   case'qual':QUAL=v;localStorage.setItem('li_q',v);PERF.slow=0;setLowQ(v=='low');break;
    case'newgame':if(confirm('현재 진행 상황을 지우고 새 게임을 시작할까요?')){deleteSave().then(()=>location.reload());}return;
    case'mapz':this.st.mapZ=clamp(this.st.mapZ+(+v),1,4);break;
    case'sheet':this.st.sheet=v;break;
@@ -155,6 +156,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   const wrap=cv.parentElement;wrap.scrollLeft=px*z-wrap.clientWidth/2;wrap.scrollTop=py*z-wrap.clientHeight/2;},
  /* ---------- 탭: 설정 ---------- */
  P_settings(){const sh=this.st.sheet||'player';let h=`<div class="cols"><div><div class="sub">설정</div><label>효과음 <input type="range" id="vol" min="0" max="100" value="${VOL*100}"></label><label>화면 확대 <input type="range" id="zoom" min="60" max="160" step="10" value="${ZOOM*100}"></label>
+  <div class="btns">그래픽 ${[['auto','자동'],['high','높음'],['low','저사양']].map(([k,n])=>`<button data-act="qual" data-v="${k}" class="${QUAL==k?'on':''}">${n}</button>`).join('')}${QUAL=='auto'&&LOWQ?'<span class="dim"> (현재 저사양)</span>':''}</div>
   <div class="btns"><button data-act="save">지금 저장</button><button data-act="newgame" class="danger">새 게임</button></div><p class="dim">자동 저장: 30초마다 · 시드 ${G.seed}${G.variant?` · 변종 섬: ${VARIANTS[G.variant].n}`:''}</p>
   <div class="sub">조작법</div><table class="keys"><tr><th>WASD/방향키</th><td>이동 (Shift 달리기)</td></tr><tr><th>Space / 좌클릭</th><td>도구 사용 · 공격 · 채집</td></tr><tr><th>E / 우클릭</th><td>상호작용 · 관찰 · 줍기 · 수면</td></tr><tr><th>1~8 / 휠</th><td>핫바 선택</td></tr><tr><th>I C B K R M</th><td>인벤토리·제작·건축·도감·연구·지도</td></tr><tr><th>Esc</th><td>닫기 / 설정</td></tr></table>
   <p class="dim">팁: 동물을 바라보고 E로 관찰을 시작해 잠시 곁에 머무르면 도감에 등록됩니다. 곤충은 채집망, 물고기는 낚싯대(물을 바라보고 사용 → '!' 가 뜨면 다시 사용).</p></div>

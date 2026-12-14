@@ -1,7 +1,9 @@
 'use strict';
 /* ===== 캔버스 렌더러 ===== */
-let CV,CX,SCALE=4,VW=0,VH=0,ZOOM=1;const LCV=document.createElement('canvas'),LCX=LCV.getContext('2d');
-function resize(){CV.width=innerWidth;CV.height=innerHeight;SCALE=clamp(Math.round(Math.min(innerWidth/(16*36),innerHeight/(16*21))*ZOOM),2,6);VW=CV.width/SCALE;VH=CV.height/SCALE;CX.imageSmoothingEnabled=false;LCV.width=Math.ceil(CV.width/4);LCV.height=Math.ceil(CV.height/4);}
+let CV,CX,SCALE=4,VW=0,VH=0,ZOOM=1;let QUAL=localStorage.getItem('li_q')||'auto',LOWQ=QUAL=='low';const LCV=document.createElement('canvas'),LCX=LCV.getContext('2d');
+function resize(){CV.width=innerWidth;CV.height=innerHeight;SCALE=clamp(Math.round(Math.min(innerWidth/(16*36),innerHeight/(16*21))*ZOOM),2,6);VW=CV.width/SCALE;VH=CV.height/SCALE;CX.imageSmoothingEnabled=false;LCV.width=Math.ceil(CV.width/LDIV());LCV.height=Math.ceil(CV.height/LDIV());VIG=null;}
+const LDIV=()=>LOWQ?6:4;let VIG=null;
+function vigSpr(a){const w=LCV.width,h=LCV.height,k=a.toFixed(2);if(VIG&&VIG.k==k&&VIG.c.width==w&&VIG.c.height==h)return VIG.c;const[c,g]=mk(w,h);const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.72);gr.addColorStop(0,'rgba(10,8,30,0)');gr.addColorStop(1,`rgba(10,8,30,${a})`);g.fillStyle=gr;g.fillRect(0,0,w,h);VIG={k,c};return c;}
 const SEASONN=()=>SEASONS[gSeason()];
 function tileSpr(L,tx,ty,t,fr){const v=(hash2(tx,ty,7)*4)|0;const nm=TNAME[t];if(t<=2)return SPR.get('tile:'+nm+':'+((fr+v)%3));if(t==T.GRASS)return SPR.get('tile:grass:'+v+':'+SEASONN());
  if(t==T.JUNGLE&&gSeason()==3)return SPR.get('tile:jungle:'+v);if(t==T.SWAMP||t==T.JUNGLE)return SPR.get('tile:'+nm+':'+v);return SPR.get('tile:'+nm+':'+v);}
@@ -74,7 +76,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
   if(hx!=null){const a=.5+Math.sin(RT.time*6)*.3;CX.strokeStyle=`rgba(255,255,255,${a})`;CX.lineWidth=1;const c=(x,y,dx,dy)=>{CX.beginPath();CX.moveTo(x+dx*4,y);CX.lineTo(x,y);CX.lineTo(x,y+dy*4);CX.stroke();};c(hx,hy,1,1);c(hx+16,hy,-1,1);c(hx,hy+16,1,-1);c(hx+16,hy+16,-1,-1);}}
  if(RT.place||RT.demolish)drawPlacement();
  // 조명/날씨 (화면 좌표)
- drawMotes(L,cx,cy);
+ if(!LOWQ)drawMotes(L,cx,cy);
  CX.setTransform(1,0,0,1,0,0);drawLighting(L,lights,cx,cy,insideH);if(!L.depth&&!insideH)drawWeather(W,H);
  drawGrade(W,H,L,insideH);FXR.drawScreen(CX,Math.max(2,SCALE-1),W,H);
  if(RT.fade>0){CX.fillStyle=`rgba(0,0,0,${RT.fade})`;CX.fillRect(0,0,W,H);}
@@ -95,10 +97,12 @@ function drawPlacement(){const m=RT.mouse,tx=Math.floor(m.wx/TS),ty=Math.floor(m
 function drawLighting(L,lights,cx,cy,inside){const W=CV.width,H=CV.height,dl=dayLight();let amb;const w=L.depth?'cave':pWeather();
  if(L.depth)amb=.72;else amb=(1-dl)*.78+({storm:.22,rain:.1,cloudy:.05,thunder:.28,blizzard:.2,fog:.08,snow:.06}[w]||0);if(inside)amb=Math.min(amb,.25);
  const h=gHour();if(!L.depth&&((h>=17.5&&h<20)||(h>=5&&h<7))){CX.fillStyle=h>12?'rgba(255,120,40,.12)':'rgba(255,170,120,.1)';CX.fillRect(0,0,W,H);}
- if(amb<=.02)return;LCX.globalCompositeOperation='source-over';LCX.clearRect(0,0,LCV.width,LCV.height);LCX.fillStyle=L.depth?`rgba(4,3,10,${amb})`:`rgba(8,12,38,${amb})`;LCX.fillRect(0,0,LCV.width,LCV.height);
- LCX.globalCompositeOperation='destination-out';const k=SCALE/4;
+ LCX.globalCompositeOperation='source-over';LCX.clearRect(0,0,LCV.width,LCV.height);const vig=vigSpr(L.depth?.55:.38);
+ if(amb<=.02){LCX.drawImage(vig,0,0);CX.imageSmoothingEnabled=true;CX.drawImage(LCV,0,0,W,H);CX.imageSmoothingEnabled=false;return;}
+ LCX.fillStyle=L.depth?`rgba(4,3,10,${amb})`:`rgba(8,12,38,${amb})`;LCX.fillRect(0,0,LCV.width,LCV.height);
+ LCX.globalCompositeOperation='destination-out';const k=SCALE/LDIV();
  const cut=glowSpr('#000000',1,.75);for(const[x,y,r]of lights){const sx=(x-cx)*k,sy=(y-cy)*k,rr=r*k*(1+Math.sin(RT.time*7+x)*.03);if(sx<-rr||sy<-rr||sx>LCV.width+rr||sy>LCV.height+rr)continue;LCX.drawImage(cut,sx-rr,sy-rr,rr*2,rr*2);}
- CX.imageSmoothingEnabled=true;CX.drawImage(LCV,0,0,W,H);CX.imageSmoothingEnabled=false;
+ LCX.globalCompositeOperation='source-over';LCX.drawImage(vig,0,0);CX.imageSmoothingEnabled=true;CX.drawImage(LCV,0,0,W,H);CX.imageSmoothingEnabled=false;
  CX.globalCompositeOperation='lighter';for(const[x,y,r,col]of lights){const sx=(x-cx)*SCALE,sy=(y-cy)*SCALE,rr=r*SCALE*.45;if(sx<-rr||sy<-rr||sx>W+rr||sy>H+rr)continue;CX.drawImage(glowSpr(col,.25,.12),sx-rr,sy-rr,rr*2,rr*2);}CX.globalCompositeOperation='source-over';}
 const WP=[];for(let i=0;i<220;i++)WP.push({x:Math.random(),y:Math.random(),s:.5+Math.random()*.5});
 function drawWeather(W,H){const w=pWeather(),t=RT.time;
@@ -113,10 +117,13 @@ function drawWeather(W,H){const w=pWeather(),t=RT.time;
 const MOTES=[];for(let i=0;i<46;i++)MOTES.push({x:Math.random(),y:Math.random(),p:Math.random()*9,s:.4+Math.random()*.6});
 function drawMotes(L,cx,cy){const n=timeTok().n||L.depth,t=RT.time;for(const m of MOTES){const x=cx+((m.x*VW+Math.sin(t*.3*m.s+m.p)*14+t*4*m.s)%VW+VW)%VW,y=cy+((m.y*VH+Math.cos(t*.25+m.p)*10-t*2*m.s)%VH+VH)%VH;
  const a=n?(.5+.5*Math.sin(t*2.2+m.p*3))*.9:.35;CX.globalAlpha=a;if(n){CX.fillStyle=L.depth?'#8af0ff':'#e8ff9a';CX.fillRect(x,y,1,1);CX.globalAlpha=a*.25;CX.fillRect(x-1,y,3,1);CX.fillRect(x,y-1,1,3);}else{CX.fillStyle='#fff8d8';CX.fillRect(x,y,1,1);}}CX.globalAlpha=1;}
-function drawGrade(W,H,L,inside){const dl=L.depth?0:dayLight();
- // 그림자 쪽 푸른 기운 + 하이라이트 쪽 따뜻한 기운 (soft-light)
- CX.globalCompositeOperation='soft-light';CX.fillStyle=L.depth?'rgba(60,40,120,.35)':`rgba(${Math.round(255-80*(1-dl))},${Math.round(200-60*(1-dl))},${Math.round(150+80*(1-dl))},.32)`;CX.fillRect(0,0,W,H);CX.globalCompositeOperation='source-over';
- const g=CX.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(10,8,30,0)');g.addColorStop(1,`rgba(10,8,30,${L.depth?.55:.38})`);CX.fillStyle=g;CX.fillRect(0,0,W,H);}
+function drawGrade(W,H,L,inside){if(LOWQ)return;const dl=L.depth?0:dayLight();
+ // 그림자 쪽 푸른 기운 + 하이라이트 쪽 따뜻한 기운 (soft-light). 비네트는 조명 레이어에서 함께 그림
+ CX.globalCompositeOperation='soft-light';CX.fillStyle=L.depth?'rgba(60,40,120,.35)':`rgba(${Math.round(255-80*(1-dl))},${Math.round(200-60*(1-dl))},${Math.round(150+80*(1-dl))},.32)`;CX.fillRect(0,0,W,H);CX.globalCompositeOperation='source-over';}
+/* 자동 품질: 프레임이 계속 느리면 저사양 모드로 */
+const PERF={a:0,n:0,slow:0};
+function perfTick(dt){if(QUAL!='auto'||LOWQ||!G||document.hidden||RT.time<8)return;PERF.a+=dt;PERF.n++;if(PERF.a>=2){const fps=PERF.n/PERF.a;PERF.a=0;PERF.n=0;PERF.slow=fps<42?PERF.slow+1:0;if(PERF.slow>=2){setLowQ(true);UI.toast('화면이 느려서 저사양 모드로 바꿨어요 (설정에서 변경 가능)');}}}
+function setLowQ(v){LOWQ=v;resize();}
 
 /* 지형 청크: 타일+경계+장식+물보라를 한 번에 그려 캐시 (3초마다 갱신, 프레임당 최대 2개) */
 const TCH=new Map();let tchBudget=0;

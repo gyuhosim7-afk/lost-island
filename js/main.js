@@ -7,7 +7,7 @@ function startNew(seed){const variant=pickVariant(seed);G=newState(seed,variant)
 function beginGame(){$('#title').classList.remove('show');$('#game-ui').classList.add('show');rebuildBmap();RT.cre=[];RT.bugs=[];RT.nodes=[];UI.dirty();UI.drawHUD();resize();
  setInterval(()=>saveGame(false),30000);}
 let last=performance.now(),fpsA=0,fpsN=0,FPS=60;
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);}catch(e){console.error(e);}}render();
+function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);}catch(e){console.error(e);}}render();perfTick((t-last0)/1000);
  if(G){CX.setTransform(1,0,0,1,0,0);drawFloats();}fpsA+=dt;fpsN++;if(fpsA>1){FPS=Math.round(fpsN/fpsA);fpsA=0;fpsN=0;}requestAnimationFrame(loop);}
 function drawFloats(){CX.font='bold 13px "Galmuri11",monospace';CX.textAlign='center';for(const f of RT.floats){const x=(f.x-RT.cam.x)*SCALE,y=(f.y-RT.cam.y)*SCALE-f.t*10;CX.globalAlpha=1-f.t/1.3;CX.lineWidth=3;CX.strokeStyle='#000';CX.strokeText(f.s,x,y);CX.fillStyle=f.col;CX.fillText(f.s,x,y);}CX.globalAlpha=1;CX.textAlign='left';}
 /* 입력 */
