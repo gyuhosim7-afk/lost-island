@@ -85,12 +85,12 @@ function applyHit(kind){const p=G.p,s=INV.sel(),it=s&&ITEMS[s.id],tg=findTarget(
  const tk=it&&it.tool?it.tool.kind:'hand',tier=it&&it.tool?it.tool.tier:0;
  if(tg.cre){const dmg=it&&it.dmg?it.dmg:tk=='axe'?3:tk=='pick'?2:1;tg.cre.damage(dmg+accStats().dmg+(p.hun<15?-1:0));sfx('hit');return;}
  if(tk=='net'){const b=RT.bugs.filter(b=>b.lk==G.lk).map(b=>[b,Math.hypot(b.x-facingPt(14)[0],b.y-facingPt(14)[1])]).sort((a,c)=>a[1]-c[1])[0];
-  if(b&&b[1]<22+(tier-1)*8){RT.bugs.splice(RT.bugs.indexOf(b[0]),1);INV.add(b[0].id||b[0].c.id,1);sfx('pick');}else sfx('swish');return;}
+  if(b&&b[1]<22+(tier-1)*8){RT.bugs.splice(RT.bugs.indexOf(b[0]),1);INV.add(b[0].id||b[0].c.id,1);sfx('pick');rareGem('net',b[0].x,b[0].y);}else sfx('swish');return;}
  if(tg.node){collectNode(tg.node,tk,tier);return;}
  if(tg.obj){hitObj(tg.obj.tx,tg.obj.ty,tk,tier);return;}
  if(tg.bld&&tg.bld.t=='farm'||G.farms[tg.tx+','+tg.ty]){const f=G.farms[tg.tx+','+tg.ty];if(f&&f.c&&f.st>=3){harvestFarm(tg.tx,tg.ty);return;}}
- if(tk=='shovel'){const t=tg.tile;const xb=Math.max(0,tier-1);if(t==T.SAND||t==T.DESERT){INV.add('sand',rint(Math.random,1,2+xb));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#e8d498',6);}
-  else if([T.GRASS,T.JUNGLE,T.SWAMP,T.DIRT].includes(t)){INV.add('dirt',rint(Math.random,1,2+xb));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#8a6a46',6);}
+ if(tk=='shovel'){const t=tg.tile;const xb=Math.max(0,tier-1);if(t==T.SAND||t==T.DESERT){INV.add('sand',rint(Math.random,1,2+xb));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#e8d498',6);rareGem('dig',tg.tx*TS+8,tg.ty*TS+8);}
+  else if([T.GRASS,T.JUNGLE,T.SWAMP,T.DIRT].includes(t)){INV.add('dirt',rint(Math.random,1,2+xb));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#8a6a46',6);rareGem('dig',tg.tx*TS+8,tg.ty*TS+8);}
   else if(t==T.SNOW){INV.add('water_raw',0,true);UI.toast('눈을 파냈다.');}return;}
  sfx('swish');}
 function collectNode(n,tk,tier){const need=n.kind=='mineral'?'pick':n.kind=='dig'?'shovel':null;
@@ -108,7 +108,9 @@ function hitObj(tx,ty,tk,tier){const L=curL(),i=L.i(tx,ty),o=L.o[i],d=OBJ[o];if(
  const col=d.tool=='axe'?'#a8743c':d.tool=='pick'?'#9a9da6':d.tool=='shovel'?'#b8a478':'#5ab84a';spawnParts(tx*TS+8,ty*TS+6,col,4);sfx(d.tool=='pick'?'mine':d.tool=='axe'?'chop':'pick');
  if(hp>0){L.hp.set(i,hp);return;}L.hp.delete(i);
  for(const[id,a,b,ch]of d.drops){if(ch!=null&&Math.random()>ch)continue;const n=rint(Math.random,a,b);if(n>0)INV.add(id,n);}
- mineRough(L,tx,ty,d);
+ mineRough(L,tx,ty,d);if(d.key=='rock'||d.key=='bigrock')G.flags.minedRock=1;
+ if(d.key=='digspot'){L.o[i]=0;digSpot(L,tx,ty);return;}if(d.key=='bigtree')rareGem('bigtree',tx*TS+8,ty*TS);
+ if(d.key=='crackwall'){RT.shakeScreen=.3;sfx('boom');spawnParts(tx*TS+8,ty*TS+8,'#5a5068',16);UI.toast('벽이 무너지며 숨겨진 틈이 드러났다! 안쪽에 무언가가 있다...','big');}
  if(d.sp&&Math.random()<d.sp.ch){const ctx={reg:L.reg(tx,ty),depth:L.depth};let c=null;if(d.sp.id){c=COLL_BY_ID[d.sp.id];}else if(d.sp.src)c=rollColl(c=>c.src==d.sp.src,{...ctx,anyReg:d.sp.src!='shell'});else c=rollColl(c=>c.cat==d.sp.cat&&(c.src=='spawn'||c.src=='mine'||c.src=='dig'||c.src=='ruin'),ctx);if(c)INV.add(c.id,1);}
  L.o[i]=d.leave?OID[d.leave]:0;if(d.resp)L.resp.push({i,o,t:G.time+d.resp*(0.8+Math.random()*.4)});}
 function doAct(tx,ty,d){const L=curL(),i=L.i(tx,ty);
@@ -117,16 +119,18 @@ function doAct(tx,ty,d){const L=curL(),i=L.i(tx,ty);
   case'up':{if(L.depth==1){const idx=+L.key.slice(1).split('_')[0],c=surf().meta.caves[idx];enterLayer('s',{x:c.x,y:c.y+1});}else{const[a]=L.key.slice(1).split('_');const up=G.layers['c'+a+'_'+(L.depth-1)];enterLayer(up.key,{x:up.meta.down.x,y:up.meta.down.y+1});}break;}
   case'down':{const[a]=L.key.slice(1).split('_');enterLayer('c'+a+'_'+(L.depth+1));break;}
   case'chest':{const ri=surf().meta.ruins.findIndex(r=>r.x==tx&&r.y==ty);L.o[i]=OID.chest_open;sfx('chest');FXR.world('chestOpen',tx*TS+8,ty*TS+15,{coins:8});
-   if(ri>=0&&G.lk=='s'){G.flags.keys=(G.flags.keys||0)+1;INV.add('key_ruin',1);FXR.world('keyGlint',G.p.x,G.p.y-24,{},{life:2.6,follow:()=>({x:G.p.x,y:G.p.y-26})});const tab=['c_tablet_1','c_tablet_2','c_tablet_3','c_guardian_eye'][ri];if(tab)INV.add(tab,1);UI.toast('고대 상자에서 유적 열쇠를 찾았다!','big');}
+   if(ri>=0&&G.lk=='s'){const tab=['c_tablet_1','c_tablet_2','c_tablet_3','c_guardian_eye'][ri];if(tab)INV.add(tab,1);const A=ALTARS[ri%ALTARS.length];UI.toast(`상자 바닥에 ${A.n}의 문양이 새겨져 있다: "${A.hint}을(를) 바치는 자에게 열쇠를 내어주리라." (상자에 다시 E)`,'big');}
    const c=rollColl(c=>c.cat=='artifact'&&c.src=='ruin'&&!c.id.startsWith('c_tablet'),{reg:7},false)||rollColl(c=>c.cat=='artifact'&&c.rar<=2,{reg:7},true);if(c)INV.add(c.id,1);if(Math.random()<.5)INV.add('c_ancient_seed',1);INV.add('gold',rint(Math.random,1,3));break;}
   case'crate':{L.o[i]=0;sfx('chest');const pool=[['rope',2,4],['bandage',1,2],['water_clean',1,2],['iron',1,3],['glass',1,2],['seed_corn',1,3],['seed_tomato',1,3],['cooked_meat',1,2],['coal',2,5],['plank',3,6]];
    for(let k=0;k<3;k++){const[id,a,b]=rpick(Math.random,pool);INV.add(id,rint(Math.random,a,b));}if(Math.random()<.35){const c=rollColl(c=>c.src=='crate',{anyReg:true},true);if(c)INV.add(c.id,1);}G.markers=G.markers.filter(m=>!(m.x==tx&&m.y==ty));break;}
-  case'wreck':{if(G.flags.wreck){UI.toast('이미 쓸만한 건 다 챙겼다.');break;}G.flags.wreck=1;sfx('chest');INV.add('plank',4);INV.add('rope',2);INV.add('bottle',1);INV.add('torch',1);UI.toast('난파선 잔해에서 쓸만한 물건을 챙겼다.','ok');break;}
+  case'wreck':{if(G.flags.wreck){UI.toast('이미 쓸만한 건 다 챙겼다.');break;}G.flags.wreck=1;sfx('chest');INV.add('plank',4);INV.add('rope',2);INV.add('bottle',1);INV.add('torch',1);INV.add('stone',2);INV.add('wood',2);UI.toast('난파선 잔해에서 쓸만한 물건을 챙겼다. (배 바닥의 돌·나무 포함)','ok');break;}
+  case'altar':altarAct(tx,ty);break;
+  case'cavechest':caveChest(tx,ty);break;
   case'withered':{if(INV.count('c_ancient_seed')<1){UI.toast('죽은 땅이다. 고대의 씨앗이 있다면 되살릴 수 있을 것 같다...');break;}INV.remove('c_ancient_seed',1);L.o[i]=OID.ancienttree;G.flags.restored=(G.flags.restored||0)+1;
    for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const j=L.i(tx+x,ty+y);if(!L.in(tx+x,ty+y))continue;if(L.t[j]==T.DIRT)L.t[j]=L.b[j]==1?T.JUNGLE:T.GRASS;if(OBJ[L.o[j]]&&OBJ[L.o[j]].key=='deadtree')L.o[j]=OID.tree;else if(!L.o[j]&&Math.random()<.3&&!(x==0&&y==0))L.o[j]=OID.flower;}
    UI.toast('고대의 씨앗이 싹을 틔워 숲이 되살아났다!','big');FXR.world('manaBurst',tx*TS+8,ty*TS+8,{palette:rarRamp(6)});for(let k=0;k<3;k++){const c=rollColl(c=>c.cat=='plant',{reg:L.reg(tx,ty)},true);if(c)spawnNode(c,tx+rint(Math.random,-3,3),ty+rint(Math.random,-3,3),600);}break;}
   case'ancienttree':{const k='atree'+i;if((G.flags[k]||-1)>=gDay()){UI.toast('고대수가 고요히 빛나고 있다. (하루에 한 번 선물을 준다)');break;}G.flags[k]=gDay();INV.add('herb',3);if(Math.random()<.35)INV.add('c_ancient_seed',1);else{const c=rollColl(c=>c.cat=='plant'&&c.rar>=2,{reg:L.reg(tx,ty)},true);if(c)INV.add(c.id,1);}break;}
-  case'statue':{const lore=['석상의 받침에 새겨진 글: "별이 떨어진 자리에 섬이 솟았다."','석상의 눈이 희미하게 빛난다. 무언가를 지키고 있는 듯하다.','"세 개의 열쇠가 모이면 심장이 깨어나리라."','이끼 낀 석상. 바다 쪽을 바라보고 있다.'];UI.toast(lore[(tx*7+ty)%lore.length]);break;}
+  case'statue':{const lore=['석상의 받침에 새겨진 글: "별이 떨어진 자리에 섬이 솟았다."','"세 개의 열쇠가 모이면 심장이 깨어나리라. 열쇠는 결코 드러나 있지 않다."','석상의 받침: "달이 뜬 밤, 깊고 검은 바다는 가라앉은 것을 돌려준다."','석상의 받침: "흙이 꿈틀대는 자리를 파라. 땅은 오래된 것을 품고 있다."','석상의 받침: "두 번째 어둠 아래, 금 간 벽 너머에 잊힌 것이 잠들어 있다. 쇠로 두드려라."','석상의 받침: "유적의 상자는 제물을 원한다. 바다·들판·바람·심연의 결실을."','이끼 낀 석상. 바다 쪽을 바라보고 있다.'];UI.toast(lore[(tx*7+ty)%lore.length]);break;}
   case'temple':templeAct();break;
  }}
 function interact(){const p=G.p;if(p.sleeping){wake();return;}if(p.act||p.dead)return;const tg=findTarget(),s=INV.sel(),it=s&&ITEMS[s.id];
@@ -162,10 +166,12 @@ function castRod(it){const[dx,dy]=DV[G.p.dir],L=curL(),[px,py]=pTile();let found
 function updFish(dt){const f=RT.fish;if(!f)return;f.t-=dt;if(f.st=='wait'&&f.t<=0){f.st='bite';f.t=1.1;sfx('bite');}else if(f.st=='bite'&&f.t<=0){RT.fish=null;UI.toast('놓쳤다! 느낌표가 뜨면 바로 당기세요.');}}
 function catchFish(){const f=RT.fish;RT.fish=null;const ctx={reg:f.water=='sea'?5:playerReg(),deep:f.deep,water:f.water,depth:curL().depth};
  let c=rollColl(c=>(c.cat=='fish'||c.src=='fish'),ctx);if(f.water=='pond'&&!c)c=rollColl(c=>c.cat=='fish'&&c.cond.includes('pond')&&c.rar==0,{...ctx,anyReg:true},true);
- G.p.anim='tool';G.p.af=0;if(!c||Math.random()<.08){INV.add('wood',1);UI.toast('나뭇가지가 걸렸다...');return;}INV.add(c.id,1);FXR.world('splash',f.tx*TS+8,f.ty*TS+10);sfx('pick');}
+ G.p.anim='tool';G.p.af=0;
+ if(f.deep&&f.water=='sea'&&G.lk=='s'&&timeTok().n&&!G.flags.k_sea&&Math.random()<KEYCH.sea){FXR.world('splash',f.tx*TS+8,f.ty*TS+10);INV.add('gold',2);giveKey('sea','깊은 밤바다에서 따개비로 뒤덮인 고대 상자를 낚아 올렸다! 안에서');return;}
+ if(!c||Math.random()<.08){INV.add('wood',1);UI.toast('나뭇가지가 걸렸다...');return;}INV.add(c.id,1);FXR.world('splash',f.tx*TS+8,f.ty*TS+10);sfx('pick');rareGem('fish',f.tx*TS+8,f.ty*TS+8);}
 /* ===== 층 이동 ===== */
 function enterLayer(key,pos,o={}){if(!G.layers[key]){const[a,b]=key.slice(1).split('_').map(Number);G.layers[key]=genCave(G.seed,a,b);}
- const L=G.layers[key];G.lk=key;const s=pos||L.meta.start;G.p.x=s.x*TS+8;G.p.y=s.y*TS+15;RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;AMB.reset();FXR.full('diamondWipe',{palette:['#0e0c10','#1e1a22','#2e2834','#463e4c','#625868','#8a8090','#b8aec0','#ffffff']},.95);sfx('door');
+ const L=G.layers[key];if(L.depth==2&&!L.meta.crack)addCrack(L);G.lk=key;const s=pos||L.meta.start;G.p.x=s.x*TS+8;G.p.y=s.y*TS+15;RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;AMB.reset();FXR.full('diamondWipe',{palette:['#0e0c10','#1e1a22','#2e2834','#463e4c','#625868','#8a8090','#b8aec0','#ffffff']},.95);sfx('door');
  UI.toast(L.depth?`지하 동굴 ${L.depth}층`:'지상으로 나왔다');}
 /* ===== 신전 / 엔딩 ===== */
 function templeAct(){if(G.flags.ending){UI.story(ENDING_STORY,'다시 읽기');return;}
@@ -209,6 +215,57 @@ function eventTick(){if(G.time<G.ev.next)return;G.ev.next=G.time+rint(Math.rando
 function startEvent(id){const e=EVENTS.find(e=>e.id==id);if(e&&e.run()!==false&&e.dur)G.ev.active.push({id,until:G.time+e.dur});}
 function meteorTick(dt){if(!evActive('meteor')||G.lk!='s')return;RT.metT=(RT.metT||0)-dt;if(RT.metT>0)return;RT.metT=4+Math.random()*4;const L=surf(),p=ringTile(L,4,16,(x,y)=>!WATERY.has(L.tile(x,y)));if(!p)return;RT.meteors=RT.meteors||[];RT.meteors.push({tx:p[0],ty:p[1],t:0});}
 function updMeteors(dt){const M=RT.meteors||[];for(let i=M.length-1;i>=0;i--){const m=M[i];m.t+=dt;if(m.t>=1){M.splice(i,1);const L=surf();if(freeTile(L,m.tx,m.ty)){L.setObj(m.tx,m.ty,'meteor');}RT.shakeScreen=.4;spawnParts(m.tx*TS+8,m.ty*TS+8,'#ffb040',16);sfx('boom');}}}
+/* ===== 숨겨진 유적 열쇠: 출처마다 한 번씩 (G.flags.k_*) — 7곳 중 3개를 모으면 된다 =====
+   유적 제단 4곳(제물) · 밤 깊은 바다 낚시 · 꿈틀대는 흔적 발굴 · 동굴 2층 금 간 벽 너머 상자 */
+const KEYCH={sea:.06,dig0:.04,digStep:.012};
+const collCat=id=>{const c=COLL_BY_ID[id];return c&&c.cat;};
+const distinctInv=pred=>[...new Set(G.p.inv.filter(s=>s&&pred(s.id)).map(s=>s.id))];
+const ALTAR_CROPS=['wheat','corn','tomato','potato','ancient_grain','moonlily_bloom'];
+const distinctAltar=(pred,need)=>({pick:()=>distinctInv(pred).slice(0,3).map(id=>[id,1]),prog(){const l=distinctInv(pred);return`${need} (${Math.min(3,l.length)}/3${l.length?': '+l.slice(0,3).map(id=>ITEMS[id].name).join(', '):''})`;},ok(){return distinctInv(pred).length>=3;}});
+const fixedAltar=(req)=>({pick:()=>Object.entries(req),prog(){return Object.entries(req).map(([id,n])=>`${ITEMS[id].name} ${Math.min(INV.count(id),n)}/${n}`).join(' · ');},ok(){return INV.has(req);}});
+const ALTARS=[
+ {n:'파도의 제단',hint:'바다에서 건진 서로 다른 세 생명',...distinctAltar(id=>collCat(id)=='fish','서로 다른 물고기 3종')},
+ {n:'들판의 제단',hint:'땅이 길러낸 세 가지 결실',...distinctAltar(id=>ALTAR_CROPS.includes(id),'서로 다른 농작물 3종')},
+ {n:'바람의 제단',hint:'바람을 타는 서로 다른 세 날개',...distinctAltar(id=>collCat(id)=='insect','서로 다른 곤충 3종')},
+ {n:'심연의 제단',hint:'불로 단련한 땅의 뼈와 빛',...fixedAltar({iron:3,gold:1,crystal:2})}];
+function giveKey(src,msg){if(G.flags['k_'+src])return false;G.flags['k_'+src]=1;G.flags.keys=(G.flags.keys||0)+1;INV.add('key_ruin',1,true);
+ FXR.world('keyGlint',G.p.x,G.p.y-24,{},{life:2.6,follow:()=>({x:G.p.x,y:G.p.y-26})});FXR.screen('levelUp',{text:'ANCIENT KEY!'});sfx('rare');G.p.cheerT=1.6;
+ UI.toast(`${msg} 유적 열쇠를 얻었다! (찾은 열쇠 ${G.flags.keys}개)`,'big');UI.dirty();return true;}
+function altarAct(tx,ty){const L=curL(),ri=G.lk=='s'?surf().meta.ruins.findIndex(r=>r.x==tx&&r.y==ty):-1;
+ if(ri<0){UI.toast('텅 빈 상자다.');return;}const A=ALTARS[ri%ALTARS.length],k='altar'+ri;
+ if(G.flags['k_'+k]){UI.toast(`${A.n}: 제물을 받은 문양이 고요히 빛나고 있다.`);return;}
+ if(!A.ok()){UI.toast(`${A.n} — "${A.hint}을(를) 바쳐라." 필요: ${A.prog()}`,'warn');sfx('no');return;}
+ for(const[id,n]of A.pick())INV.remove(id,n);FXR.world('manaBurst',tx*TS+8,ty*TS+8,{palette:rarRamp(6)});giveKey(k,`${A.n}이(가) 제물을 받아들였다. 문양이 빛나며`);}
+function caveChest(tx,ty){const L=curL();L.o[L.i(tx,ty)]=OID.chest_open;sfx('chest');FXR.world('chestOpen',tx*TS+8,ty*TS+15,{coins:8});INV.add('gold',rint(Math.random,2,4));
+ if(!G.flags.k_cave){giveKey('cave','벽 너머 잊힌 상자 속, 먼지 쌓인 천에 싸인');return;}
+ INV.add('rough_'+rint(Math.random,1,3),1);if(!rareGem('crack',G.p.x,G.p.y-10))UI.toast('잊힌 상자 속에서 금괴와 원석을 찾았다.','ok');}
+/* 동굴 2층: 지나가다 놓치기 쉬운 금 간 벽 하나 + 그 너머 한 칸짜리 비밀 공간 (시드 고정이라 멀티에서도 같은 자리) */
+function addCrack(L){const W=L.w,H=L.h,R=mulberry((G.seed|0)^(L.key.charCodeAt(1)*7919+L.depth*131)),cands=[],isW=(x,y)=>L.in(x,y)&&L.t[L.i(x,y)]==T.WALL;L.meta.crack=1;
+ for(let y=4;y<H-4;y++)for(let x=4;x<W-4;x++){const i=L.i(x,y);if(L.t[i]!=T.CAVE||L.o[i])continue;
+  for(const[dx,dy]of[[0,-1],[1,0],[-1,0]]){const ax=x+dx,ay=y+dy,bx=x+2*dx,by=y+2*dy;if(!isW(ax,ay)||!isW(bx,by))continue;let ok=true;
+   for(const[ex,ey]of[[1,0],[-1,0],[0,1],[0,-1]]){const qx=bx+ex,qy=by+ey;if(qx==ax&&qy==ay)continue;if(!isW(qx,qy)){ok=false;break;}}
+   if(ok&&(dx==0?!isW(ax-1,ay)||!isW(ax+1,ay):!isW(ax,ay-1)||!isW(ax,ay+1)))ok=false;
+   if(ok&&Math.hypot(x-L.meta.start.x,y-L.meta.start.y)>12)cands.push([x,y,dx,dy]);}}
+ if(!cands.length)return;const[x,y,dx,dy]=cands[Math.floor(R()*cands.length)],a=L.i(x+dx,y+dy),b=L.i(x+2*dx,y+2*dy);
+ L.t[a]=T.CAVE;L.o[a]=OID.crackwall;L.t[b]=T.CAVE;L.o[b]=OID.chest_cave;L.meta.crack={x:x+dx,y:y+dy};}
+/* 꿈틀대는 흔적: 매일 아침 섬 곳곳(근처 2 + 섬 전체 4)에 새로 생긴다. 삽으로 파면 유물·씨앗·보석, 아주 가끔 열쇠 */
+function digSpotTick(){if(G.lk!='s'||G.flags.dsDay===gDay())return;G.flags.dsDay=gDay();const L=surf();for(let i=0;i<L.o.length;i++)if(L.o[i]==OID.digspot)L.o[i]=0;
+ const ok=(x,y)=>[T.GRASS,T.SAND,T.DESERT,T.JUNGLE,T.DIRT,T.SNOW,T.SWAMP,T.RUIN].includes(L.tile(x,y))&&freeTile(L,x,y)&&!G.farms[x+','+y];let n=0;
+ for(let k=0;k<2;k++){const p=ringTile(L,8,24,ok);if(p){L.setObj(p[0],p[1],'digspot');n++;}}
+ for(let t=0;t<600&&n<6;t++){const x=rint(Math.random,5,L.w-6),y=rint(Math.random,5,L.h-6);if(ok(x,y)){L.setObj(x,y,'digspot');n++;}}}
+function digSpot(L,tx,ty){const x=tx*TS+8,y=ty*TS+8;G.flags.dsDug=(G.flags.dsDug||0)+1;spawnParts(x,y,'#8a6a46',12);sfx('dig');FXR.world('collectBurst',x,y,{palette:['#10101a','#3a2a1a','#5a4228','#7a5a36','#9a7448','#b8946a','#d8b890','#ffffff']});
+ if(!G.flags.k_dig&&G.lk=='s'&&Math.random()<KEYCH.dig0+KEYCH.digStep*(G.flags.dsDug-1)){giveKey('dig','흙 속 깊이 묻힌 작은 석함을 열자');return;}
+ if(rareGem('spot',x,y))return;const r=Math.random();
+ if(r<.4){const f=c=>(c.cat=='artifact'||c.cat=='fossil')&&!c.id.startsWith('c_tablet')&&c.rar<=4;const c=rollColl(f,{reg:L.reg(tx,ty),anyReg:true})||rollColl(c=>f(c)&&c.rar<=2,{anyReg:true},true);if(c){INV.add(c.id,1);UI.toast(`흙 속에서 ${c.n}을(를) 파냈다!`,'ok');return;}}
+ if(r<.48){INV.add('c_ancient_seed',1);UI.toast('흙 속에서 고대의 씨앗이 나왔다!','ok');return;}
+ const[id,a,b]=rpick(Math.random,[['bone',1,2],['stone',2,4],['coal',1,3],['iron_ore',1,2],['gold',1,1],['seed_corn',1,2],['seed_wheat',1,3]]);INV.add(id,rint(Math.random,a,b));}
+/* 예전 저장: 상자에서 이미 열쇠를 얻은 유적은 제단도 끝난 것으로 본다 */
+function keyMigrate(){if(G.flags.kv>=2)return;G.flags.kv=2;if(!G.flags.keys)return;const L=surf();(L.meta.ruins||[]).forEach((r,ri)=>{if(L.o[L.i(r.x,r.y)]==OID.chest_open)G.flags['k_altar'+ri]=1;});}
+/* 그림: 꿈틀대는 흔적 / 금 간 암벽 */
+SPR.reg('digspot',f=>mkS(16,16,g=>{f=+f||0;E(g,'#6a4e30',8,12,4.5,1.8);E(g,'#86643e',8,11.5,3,1.1);const w=[[0,-1],[1,0],[0,1],[-1,0]][f%4];
+ for(const[x,y,k]of[[5,8,0],[8,7,1],[11,8,2]]){const o=k==1?w[0]:k==2?-w[0]:w[1];Pp(g,'#3a2a1a',x+o,y);Pp(g,'#3a2a1a',x,y+1);Pp(g,'#4a3624',x-o,y+2);}Pp(g,'#c8a878',6+(f&1),10);}));
+SPR.reg('crackwall',()=>mkS(16,20,g=>{R(g,'#2b2534',0,0,16,6);R(g,'#201b27',0,6,16,10);for(let y=8;y<16;y+=4){R(g,'#100d17',0,y,16,1);for(let x=(y/4&1)*4;x<16;x+=8)R(g,'#100d17',x,y-4,1,4);}R(g,'#0a0810',0,16,16,4);
+ Ln(g,'#3e3550',7,2,6,6);Ln(g,'#3e3550',6,6,9,10);Ln(g,'#3e3550',9,10,8,15);Ln(g,'#3e3550',6,6,3,8);Pp(g,'#4c4262',7,3);Pp(g,'#3ae8d0',9,11);}));
 /* ===== 퀘스트 ===== */
 const QAPI={dexCount:()=>DEX.count(),inHouse:(x,y)=>!!inHouse(x,y),rlvl:()=>rlvl()};
 function questTick(){const q=QUESTS.find(q=>!G.qdone[q.id]);if(!q)return;const g=Object.assign({},G,QAPI);if(q.chk(g)){G.qdone[q.id]=G.time;for(const k in q.rw)if(q.rw[k])INV.add(k,q.rw[k]);UI.toast(`퀘스트 완료: ${q.n}`,'big');G.p.cheerT=1.6;FXR.screen('questComplete',{});sfx('level');}}
@@ -244,10 +301,10 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
  RT.fade=Math.max(0,RT.fade-dt*1.5);RT.shakeScreen=Math.max(0,(RT.shakeScreen||0)-dt);
  acc1+=dt;acc2+=dt;acc4+=dt;
  if(acc1>=.25){acc1=0;tutTick();const L=curL(),[tx,ty]=pTile();revealArea(L,tx,ty,L.depth?6:9);G.visited[playerReg()]=1;}
- if(acc2>=1){acc2=0;for(const k in G.layers){const L=G.layers[k];L.resp=L.resp.filter(r=>{if(G.time<r.t)return true;const cur=L.o[r.i];if(cur&&cur!=OID.stump&&cur!=OID.berrybush_e)return false;if(k=='s'&&RT.bmap&&RT.bmap[r.i])return false;L.o[r.i]=r.o;return false;});}eventTick();}
+ if(acc2>=1){acc2=0;for(const k in G.layers){const L=G.layers[k];L.resp=L.resp.filter(r=>{if(G.time<r.t)return true;const cur=L.o[r.i];if(cur&&cur!=OID.stump&&cur!=OID.berrybush_e)return false;if(k=='s'&&RT.bmap&&RT.bmap[r.i])return false;L.o[r.i]=r.o;return false;});}eventTick();keyMigrate();digSpotTick();}
  boltTick(dt);
  if(acc4>=2){acc4=0;raidTick();raidCheck();questTick();G.markers=G.markers.filter(m=>m.until>G.time);}
- AMB.update(dt);VLT.update(dt);graveBeams();}
+ AMB.update(dt);VLT.update(dt);graveTick(dt);graveBeams();}
 
 /* ===== 생존 압박: 유품 가방 · 밤 습격 · 낙뢰 · 하드코어 ===== */
 /* 습격대: 기지 단계가 오를수록 강한 무리 (진척도 기반 확장) */
@@ -274,9 +331,13 @@ function boltTick(dt){if(G.lk!='s'||G.p.dead||G.p.sleeping)return;const w=pWeath
  if(RT.strike){RT.strike.t-=dt;if(RT.strike.t<=0){const s=RT.strike;RT.strike=null;RT.flash=.35;sfx('boom');RT.shakeScreen=.35;spawnParts(s.x,s.y,'#fff6a0',18);
    if(Math.hypot(G.p.x-s.x,G.p.y-s.y-4)<20){hurt(w=='thunder'?22:15);UI.toast('번개에 맞았다! 폭풍 속에서는 집이나 동굴로 피하자.','warn');}}return;}
  boltT-=dt*(w=='thunder'?1:.5);if(boltT<=0){boltT=10+Math.random()*16;const a=Math.random()*6.28,r=Math.random()<.5?Math.random()*10:12+Math.random()*30;RT.strike={x:G.p.x+Math.cos(a)*r,y:G.p.y+Math.sin(a)*r,t:1.3,T:1.3};sfx('cast');}}
-/* 유품 가방: 죽으면 가방(핫바 제외)이 그 자리에 남는다. 최근 3개까지 보존 */
-function dropGrave(){const p=G.p,items=[];for(let i=8;i<p.cap;i++){if(p.inv[i]){items.push(p.inv[i]);p.inv[i]=null;}}if(!items.length)return 0;
- G.graves=G.graves||[];G.graves.push({lk:G.lk,x:p.x,y:p.y,items,day:gDay()});while(G.graves.length>3)G.graves.shift();UI.dirty();return items.reduce((a,s)=>a+s.n,0);}
+/* 유품 가방: 죽으면 핫바 포함 전부 그 자리에 남는다. 플레이 시간 5분 안에 못 찾으면 사라진다 */
+const GRAVE_T=300;
+function dropGrave(){const p=G.p,items=[];for(let i=0;i<p.inv.length;i++){if(p.inv[i]){items.push(p.inv[i]);p.inv[i]=null;}}if(!items.length)return 0;
+ G.graves=G.graves||[];G.graves.push({lk:G.lk,x:p.x,y:p.y,items,day:gDay(),left:GRAVE_T});while(G.graves.length>3)G.graves.shift();UI.dirty();return items.reduce((a,s)=>a+s.n,0);}
+function graveTick(dt){if(!G.graves||!G.graves.length||G.p.dead)return;for(const g of G.graves.slice()){if(g.left==null)g.left=GRAVE_T;const b=g.left;g.left-=dt;
+  if(b>60&&g.left<=60)UI.toast('유품 가방이 1분 뒤 사라집니다! (지도의 ✚)','warn');
+  if(g.left<=0){G.graves.splice(G.graves.indexOf(g),1);UI.toast('유품 가방이 사라졌다... 안의 물건을 모두 잃었다.','warn');UI.dirty();}}}
 function graveNear(){if(!G.graves)return null;return G.graves.find(g=>g.lk==G.lk&&Math.hypot(g.x-G.p.x,g.y-G.p.y)<20)||null;}
 function pickGrave(g){let left=0;const keep=[];for(const s of g.items){const l=INV.add(s.id,s.n,true,s.f);if(l){keep.push({...s,n:l});left+=l;}}
  if(keep.length){g.items=keep;UI.toast('가방이 가득 차서 일부만 챙겼다.','warn');}else{G.graves.splice(G.graves.indexOf(g),1);UI.toast('잃어버렸던 가방을 되찾았다!','ok');}sfx('chest');UI.dirty();}

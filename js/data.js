@@ -28,7 +28,7 @@ IT('wheat','밀','res','crop:wheat');IT('bread','빵','food','bread',{food:{hun:
 IT('salad','샐러드','food','bowl:5ab84a',{food:{hun:30,thi:12,hp:6}});IT('seed_wheat','밀 씨앗','seed','seed:e8c860',{crop:'wheat'});IT('seed_tomato','토마토 씨앗','seed','seed:e86a4a',{crop:'tomato'});
 IT('seed_corn','옥수수 씨앗','seed','seed:ffd84a',{crop:'corn'});IT('cactus_fruit','선인장 열매','food','cfruit',{food:{hun:5,thi:15}});IT('coconut','코코넛','food','egg',{food:{hun:8,thi:14}});
 IT('shell','조개','food','shell',{food:{hun:6}});IT('special_dye','특수 염료','mat','dye:c83a8a',{desc:'희귀 식물로 만든 염료. 장식 깃발 제작에 쓴다.'});
-IT('key_ruin','유적 열쇠','misc','key:3ae8d0',{desc:'고대 유적의 상자에서 나온 열쇠. 중앙 신전의 봉인과 공명한다.'});IT('ancient_grain','고대 곡물','food','crop:ancient',{food:{hun:45,hp:15,fat:-15}});IT('moonlily_bloom','달빛 연꽃잎','food','crop:ancient',{food:{hp:30,tmp:5}});
+IT('key_ruin','유적 열쇠','misc','key:3ae8d0',{desc:'섬 곳곳에 숨겨진 고대의 열쇠. 유적 제단에 제물을 바치거나, 아무도 찾지 않는 곳을 뒤져야 얻는다. 중앙 신전의 봉인과 공명한다.'});IT('ancient_grain','고대 곡물','food','crop:ancient',{food:{hun:45,hp:15,fat:-15}});IT('moonlily_bloom','달빛 연꽃잎','food','crop:ancient',{food:{hp:30,tmp:5}});
 const TOOL=(id,n,ic,kind,tier,o={})=>IT(id,n,'tool',ic,Object.assign({tool:{kind,tier,pow:tier}},o));
 TOOL('axe_stone','돌도끼','axe:stone','axe',1);TOOL('pick_stone','돌곡괭이','pick:stone','pick',1);TOOL('sickle','낫','sickle:stone','sickle',1);TOOL('shovel','돌삽','shovel:stone','shovel',1);
 TOOL('rod','낚싯대','rod','rod',1);TOOL('net','곤충채집망','net','net',1);TOOL('torch','횃불','torch','torch',1,{light:5,desc:'들고 있으면 주변을 밝히고 조금 따뜻하다.'});TOOL('lantern','랜턴','lantern','torch',2,{light:8});
@@ -67,8 +67,8 @@ OB('berrybush',{n:'열매 덤불',tool:'hand',hits:1,drops:[['berry',2,4]],leave
 OB('berrybush_e',{n:'빈 덤불',tool:'sickle',hand:1,hits:2,drops:[['fiber',1,1]],spr:(v,s)=>'berrybush:'+s+':0'});
 OB('grass',{n:'풀',tool:'sickle',hand:1,hits:1,drops:[['fiber',1,2],['seed_wheat',0,1,.1],['seed_corn',0,1,.03]],resp:150,flat:1,spr:(v,s)=>'grass:'+s+':'+(v%3)});
 OB('flower',{n:'들꽃',tool:'hand',hits:1,drops:[['herb',0,1,.35],['fiber',0,1,.5]],resp:200,flat:1,seasons:[0,1,2],spr:(v,s)=>'flower:'+(v%7)+':'+s});
-OB('rock',{n:'바위',tool:'pick',tier:1,hits:3,drops:[['stone',2,3],['coal',0,1,.12]],sp:{cat:'mineral',ch:.06},resp:500,solid:1,spr:()=>'rock:0'});
-OB('bigrock',{n:'큰 바위',tool:'pick',tier:1,hits:7,drops:[['stone',5,8],['iron_ore',0,2,.35]],sp:{cat:'mineral',ch:.1},resp:900,solid:1,spr:()=>'rock:1'});
+OB('rock',{n:'바위',tool:'pick',tier:1,hits:3,drops:[['stone',3,5],['coal',0,1,.12]],sp:{cat:'mineral',ch:.06},resp:500,solid:1,spr:()=>'rock:0'});
+OB('bigrock',{n:'큰 바위',tool:'pick',tier:1,hits:6,drops:[['stone',7,10],['iron_ore',0,2,.35]],sp:{cat:'mineral',ch:.1},resp:900,solid:1,spr:()=>'rock:1'});
 OB('ore_iron',{n:'철광맥',tool:'pick',tier:1,hits:5,drops:[['iron_ore',2,3],['stone',1,1]],sp:{cat:'mineral',ch:.08},resp:700,solid:1,spr:()=>'ore:iron'});
 OB('ore_coal',{n:'석탄맥',tool:'pick',tier:1,hits:4,drops:[['coal',2,4]],resp:600,solid:1,spr:()=>'ore:coal'});
 OB('ore_gold',{n:'금광맥',tool:'pick',tier:2,hits:6,drops:[['gold_ore',1,2]],sp:{cat:'mineral',ch:.12},resp:900,solid:1,spr:()=>'ore:gold'});
@@ -86,7 +86,7 @@ OB('pillar',{n:'고대 기둥',tool:'pick',tier:2,hits:8,drops:[['stone',3,5],['
 OB('pillar_b',{n:'무너진 기둥',tool:'pick',tier:1,hits:4,drops:[['stone',2,4],['brick',0,1]],sp:{cat:'artifact',ch:.08},solid:1,spr:()=>'pillar:1'});
 OB('statue',{n:'수호자 석상',solid:1,act:'statue',spr:()=>'statue'});
 OB('chest_ruin',{n:'고대 상자',act:'chest',solid:1,spr:()=>'chestruin:0'});
-OB('chest_open',{n:'열린 상자',solid:1,spr:()=>'chestruin:1'});
+OB('chest_open',{n:'열린 상자',act:'altar',solid:1,spr:()=>'chestruin:1'});
 OB('cave',{n:'동굴 입구',act:'cave',solid:1,spr:()=>'cave'});
 OB('stairs_up',{n:'올라가는 계단',act:'up',spr:()=>'stairs:0',flat:1});
 OB('stairs_down',{n:'내려가는 계단',act:'down',spr:()=>'stairs:1',flat:1});
@@ -103,6 +103,10 @@ OB('part',{n:'',solid:1,hidden:1});
 // 맨손으로 줍는 돌멩이 (초반 돌 공급원) — 저장 호환을 위해 항상 목록 맨 끝에 추가
 OB('pebble',{n:'돌멩이',tool:'hand',hits:1,drops:[['stone',1,2]],resp:260,flat:1,spr:v=>'pebble:'+(v%3)});
 OB('rosebush',{n:'장미 덤불',tool:'sickle',hand:1,hits:2,drops:[['fiber',1,2],['herb',0,1,.45]],resp:240,spr:v=>'rosebush:'+(v%3)+':'+((Math.floor(RT.time*1.6)+v)%4)});
+// 숨겨진 열쇠 · 희귀 발견 (저장 호환: 항상 맨 끝에 추가)
+OB('digspot',{n:'꿈틀대는 흔적',tool:'shovel',hits:1,drops:[['dirt',1,1]],flat:1,spr:v=>'digspot:'+((Math.floor(RT.time*3)+v)%4)});
+OB('crackwall',{n:'금이 간 암벽',tool:'pick',tier:2,hits:6,drops:[['stone',2,4]],solid:1,spr:()=>'crackwall'});
+OB('chest_cave',{n:'잊힌 상자',act:'cavechest',solid:1,spr:()=>'chestruin:0'});
 /* ===================== 작물 ===================== */
 const CROPS={potato:{n:'감자',stages:[45,60,70],seasons:[0,2],yield:['potato',2,4],seed:['potato',0,1]},wheat:{n:'밀',stages:[40,50,60],seasons:[0,1,2],yield:['wheat',2,3],seed:['seed_wheat',1,2]},
  tomato:{n:'토마토',stages:[50,60,70],seasons:[1],yield:['tomato',2,4],seed:['seed_tomato',0,2]},corn:{n:'옥수수',stages:[60,70,80],seasons:[1,2],yield:['corn',1,3],seed:['seed_corn',0,2]},
@@ -128,7 +132,7 @@ const TECHS=[
 // st: null(손) workbench campfire forge processor lab / req: {tech, disc}
 const RECIPES=[];
 function RC(id,out,n,ins,st,req,cat){RECIPES.push({id,out,n,ins,st:st||null,req:req||null,cat:cat||'도구'});}
-RC('axe_stone','axe_stone',1,{wood:3,stone:3,fiber:2});RC('pick_stone','pick_stone',1,{wood:3,stone:4,fiber:2});RC('sickle','sickle',1,{wood:2,stone:2,fiber:2});
+RC('pick_stone','pick_stone',1,{wood:2,stone:3,fiber:2});RC('axe_stone','axe_stone',1,{wood:3,stone:3,fiber:2});RC('sickle','sickle',1,{wood:2,stone:2,fiber:2});
 RC('shovel','shovel',1,{wood:3,stone:2});RC('torch','torch',1,{wood:2,fiber:1});RC('club','club',1,{wood:4},null,null,'무기');RC('rope','rope',1,{fiber:3},null,null,'재료');
 RC('bandage','bandage',1,{fiber:3,herb:2},null,null,'음식');RC('salad','salad',1,{tomato:1,herb:1,corn:1},null,null,'음식');
 RC('plank','plank',2,{wood:2},'workbench',null,'재료');RC('brick','brick',1,{stone:3},'workbench',null,'재료');RC('rod','rod',1,{wood:3,fiber:4},'workbench');
@@ -385,11 +389,11 @@ COLLS.forEach(c=>{if(!c.desc){const rn=c.regs.map(i=>REG[i].n).join('·');const 
 const DEXN=COLLS.length;
 /* ===================== 장기 퀘스트: 섬의 비밀 ===================== */
 const QUESTS=[
- {id:'q1',n:'생존의 첫걸음',d:'돌도끼를 만들고 모닥불을 피우자.',chk:g=>g.flags.crafted_axe_stone&&g.blds.some(b=>b.t=='campfire'),rw:{plank:0,rope:2,water_clean:2}},
+ {id:'q1',n:'생존의 첫걸음',d:'돌멩이를 주워 돌곡괭이를 만들고 모닥불을 피우자.',chk:g=>g.flags.crafted_pick_stone&&g.blds.some(b=>b.t=='campfire'),rw:{rope:2,water_clean:2,stone:6}},
  {id:'q2',n:'정착',d:'작업대를 짓고 첫 연구(농경 또는 목조 건축)를 완료하자.',chk:g=>g.blds.some(b=>b.t=='workbench')&&Object.keys(g.techs).length>=1,rw:{cooked_meat:3,torch:1}},
  {id:'q3',n:'탐험가',d:'섬의 5개 지역을 방문하고 도감에 10종을 등록하자.',chk:g=>Object.keys(g.visited).length>=5&&g.dexCount()>=10,rw:{bandage:3,backpack:1}},
  {id:'q4',n:'안식처',d:'나무집을 짓고 그 안에 침대를 놓자.',chk:g=>g.blds.some(b=>b.t=='bed'&&g.inHouse(b.x,b.y)),rw:{herb_tea:3,lantern:1}},
- {id:'q5',n:'유적의 흔적',d:'고대 유적의 상자에서 유적 열쇠 3개를 모으자.',chk:g=>(g.flags.keys||0)>=3,rw:{c_ancient_seed:2}},
+ {id:'q5',n:'숨겨진 열쇠',d:'섬 곳곳에 숨겨진 유적 열쇠 3개를 찾자. 유적 상자 속 제단은 제물을 원하고, 석상들은 다른 곳의 비밀을 속삭인다.',chk:g=>(g.flags.keys||0)>=3,rw:{c_ancient_seed:2}},
  {id:'q6',n:'생태계 복원',d:'시든 숲의 흔적 2곳에 고대의 씨앗을 심어 되살리자.',chk:g=>(g.flags.restored||0)>=2,rw:{gear:4,iron:6}},
  {id:'q7',n:'연구자',d:'연구실을 짓고 연구 레벨 5에 도달하자.',chk:g=>g.blds.some(b=>b.t=='lab')&&g.rlvl()>=5,rw:{crystal:6}},
  {id:'q8',n:'심연',d:'동굴 3층에서 공허 수정을 발견하자.',chk:g=>!!g.dex.c_void_crystal,rw:{c_void_crystal:1}},

@@ -10,13 +10,13 @@ const WATERY=new Set([T.DEEP,T.WATER,T.POND]);
 const VARIANTS={crystal:{n:'수정의 섬',d:'섬 전체에 수정 광맥이 드러나 있고 오로라가 자주 뜬다.'},mist:{n:'영원한 안개의 섬',d:'짙은 안개가 걷히지 않아 안개 속 희귀 생물이 많다.'},ancient:{n:'태고의 섬',d:'고대의 생명이 살아 숨쉰다. 높은 희귀도의 발견 확률 2배.'}};
 function pickVariant(seed){const q=new URLSearchParams(location.search).get('variant');if(q&&VARIANTS[q])return q;const r=mulberry(seed^0x5bd1e995)();return r<.01?'crystal':r<.02?'mist':r<.03?'ancient':null;}
 function genIsland(seed,variant){
- const W=240,H=240,L=new Layer('s',W,H),R=mulberry(seed),n1=new Noise(seed),n2=new Noise(seed+11),n3=new Noise(seed+23),n4=new Noise(seed+37),n5=new Noise(seed+51);
- const cx=W/2,cy=H/2,base=R()*6.28,anchors=[{r:0,x:cx,y:cy},{r:0,x:cx+(R()-.5)*40,y:cy+(R()-.5)*40}];
+ const W=480,H=480,S=W/240,L=new Layer('s',W,H),R=mulberry(seed),n1=new Noise(seed),n2=new Noise(seed+11),n3=new Noise(seed+23),n4=new Noise(seed+37),n5=new Noise(seed+51);
+ const cx=W/2,cy=H/2,base=R()*6.28,anchors=[{r:0,x:cx,y:cy},{r:0,x:cx+(R()-.5)*40*S,y:cy+(R()-.5)*40*S}];
  [1,2,3,4].forEach((rg,k)=>{const a=base+k*1.5708+(R()-.5)*.6,d=W*(.27+R()*.08);anchors.push({r:rg,x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d});});
  const elev=new Float32Array(W*H);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,wx=x+(n2.f(x*.02,y*.02,3)-.5)*50,wy=y+(n3.f(x*.02,y*.02,3)-.5)*50;
-  const dx=(wx-cx)/(W*.46),dy=(wy-cy)/(H*.46),d=Math.sqrt(dx*dx+dy*dy);const e=n1.f(x*.025,y*.025,5)*.55+(1-d*d)*.78;elev[i]=e;
-  let best=1e9,rg=0;const qx=x+(n2.f(x*.05+9,y*.05,3)-.5)*46,qy=y+(n3.f(x*.05,y*.05+9,3)-.5)*46;for(const a of anchors){const dd=(qx-a.x)**2+(qy-a.y)**2;if(dd<best){best=dd;rg=a.r;}}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,wx=x+(n2.f(x*.02/S,y*.02/S,3)-.5)*50*S,wy=y+(n3.f(x*.02/S,y*.02/S,3)-.5)*50*S;
+  const dx=(wx-cx)/(W*.46),dy=(wy-cy)/(H*.46),d=Math.sqrt(dx*dx+dy*dy);const e=n1.f(x*.025/S,y*.025/S,5)*.55+(1-d*d)*.78;elev[i]=e;
+  let best=1e9,rg=0;const qx=x+(n2.f(x*.05/S+9,y*.05/S,3)-.5)*46*S,qy=y+(n3.f(x*.05/S,y*.05/S+9,3)-.5)*46*S;for(const a of anchors){const dd=(qx-a.x)**2+(qy-a.y)**2;if(dd<best){best=dd;rg=a.r;}}
   let t;if(e<.3){t=T.DEEP;rg=5;}else if(e<.42){t=T.WATER;rg=5;}else if(e<.465&&rg!=2&&rg!=3){t=T.SAND;rg=5;}
   else{t=[T.GRASS,T.JUNGLE,T.DESERT,T.SNOW,T.SWAMP][rg];
    if(e>.62&&n4.f(x*.07,y*.07,3)>.6)t=T.ROCK;if(rg==3&&e>.7&&n5.f(x*.06,y*.06)>.55)t=T.ROCK;
@@ -27,17 +27,17 @@ function genIsland(seed,variant){
  // ---- 고대 유적 4곳 + 중앙 신전 ----
  const ruins=[];const markRuin=(rx,ry,rad)=>{for(let y=-rad-2;y<=rad+2;y++)for(let x=-rad-2;x<=rad+2;x++){const d=Math.hypot(x,y)+(n4.v((rx+x)*.4,(ry+y)*.4)-.5)*3;if(d<=rad&&L.in(rx+x,ry+y)&&landAt(rx+x,ry+y)){const i=L.i(rx+x,ry+y);L.t[i]=T.RUIN;L.b[i]=7;L.o[i]=0;}}};
  markRuin(cx|0,cy|0,11);for(let y=cy-3;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++){const i=L.i(x|0,y|0);L.t[i]=T.RUIN;L.b[i]=7;}
- for(let tries=0;tries<4000&&ruins.length<4;tries++){const x=rint(R,25,W-26),y=rint(R,25,H-26);if(elev[L.i(x,y)]<.55||Math.hypot(x-cx,y-cy)<45)continue;if(ruins.some(r=>Math.hypot(r.x-x,r.y-y)<50))continue;ruins.push({x,y});}
+ for(let tries=0;tries<4000&&ruins.length<4;tries++){const x=rint(R,25,W-26),y=rint(R,25,H-26);if(elev[L.i(x,y)]<.55||Math.hypot(x-cx,y-cy)<45*S)continue;if(ruins.some(r=>Math.hypot(r.x-x,r.y-y)<50*S))continue;ruins.push({x,y});}
  ruins.forEach((r,k)=>{const rad=7+k%3;markRuin(r.x,r.y,rad);L.setObj(r.x,r.y,'chest_ruin');
   for(let a=0;a<10;a++){const an=a/10*6.28+k,px=Math.round(r.x+Math.cos(an)*(rad-1.5)),py=Math.round(r.y+Math.sin(an)*(rad-1.5));if(L.tile(px,py)==T.RUIN&&!L.obj(px,py))L.setObj(px,py,a%3==0?'pillar_b':'pillar');}
   L.setObj(r.x-2,r.y-1,'statue');L.setObj(r.x+2,r.y-1,'statue');if(L.tile(r.x,r.y+rad-1)==T.RUIN){L.setObj(r.x,r.y+rad-2,'arch');L.setObj(r.x-1,r.y+rad-2,'part');L.setObj(r.x+1,r.y+rad-2,'part');}});
  const tx=cx|0,ty=(cy|0)+1;L.setObj(tx,ty,'temple');for(let y=ty-2;y<=ty;y++)for(let x=tx-3;x<=tx+3;x++)if(x!=tx||y!=ty)L.setObj(x,y,'part');
  for(const[dx,dy]of[[-6,-4],[6,-4],[-6,3],[6,3]])L.setObj(tx+dx,ty+dy,'pillar');L.setObj(tx-2,ty+2,'statue');L.setObj(tx+2,ty+2,'statue');
  // ---- 동굴 입구 ----
- const caves=[];for(let tries=0;tries<20000&&caves.length<5;tries++){const x=rint(R,10,W-11),y=rint(R,10,H-11);if(L.tile(x,y)!=T.ROCK&&!(caves.length<2&&L.tile(x,y)==T.SNOW&&tries>12000))continue;
-  if(!landAt(x,y+1)||L.obj(x,y)||caves.some(c=>Math.hypot(c.x-x,c.y-y)<30)||L.b[L.i(x,y)]==7)continue;caves.push({x,y});L.setObj(x,y,'cave');L.o[L.i(x,y+1)]=0;}
+ const caves=[];for(let tries=0;tries<20000&&caves.length<8;tries++){const x=rint(R,10,W-11),y=rint(R,10,H-11);if(L.tile(x,y)!=T.ROCK&&!(caves.length<2&&L.tile(x,y)==T.SNOW&&tries>12000))continue;
+  if(!landAt(x,y+1)||L.obj(x,y)||caves.some(c=>Math.hypot(c.x-x,c.y-y)<30*S)||L.b[L.i(x,y)]==7)continue;caves.push({x,y});L.setObj(x,y,'cave');L.o[L.i(x,y+1)]=0;}
  // ---- 시든 숲 ----
- const groves=[];for(let tries=0;tries<5000&&groves.length<3;tries++){const x=rint(R,20,W-21),y=rint(R,20,H-21),rg=L.reg(x,y);if((rg!=0&&rg!=1)||!free(x,y,1)||groves.some(g=>Math.hypot(g.x-x,g.y-y)<40))continue;
+ const groves=[];for(let tries=0;tries<8000&&groves.length<4;tries++){const x=rint(R,20,W-21),y=rint(R,20,H-21),rg=L.reg(x,y);if((rg!=0&&rg!=1)||!free(x,y,1)||groves.some(g=>Math.hypot(g.x-x,g.y-y)<40*S))continue;
   groves.push({x,y});L.setObj(x,y,'withered');for(let k=0;k<7;k++){const px=x+rint(R,-4,4),py=y+rint(R,-4,4);if(free(px,py))L.setObj(px,py,'deadtree');}for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++)if(L.tile(x+xx,y+yy)==T.GRASS||L.tile(x+xx,y+yy)==T.JUNGLE)L.t[L.i(x+xx,y+yy)]=T.DIRT;}
  // ---- 시작 지점(남쪽 해변) ----
  let start=null,bd=1e9;for(let y=cy|0;y<H-5;y++)for(let x=20;x<W-20;x++){if(L.t[L.i(x,y)]!=T.SAND)continue;if(!landAt(x,y-3)||!landAt(x+3,y)||!landAt(x-3,y))continue;const d=Math.abs(x-cx)+(H-y)*.5;if(d<bd&&landAt(x,y-1)){bd=d;start={x,y};}}
@@ -52,11 +52,11 @@ function genIsland(seed,variant){
   else if(rg==2){k=r<.03?'cactus':r<.045?'rock':r<.049?'bigrock':r<.055+.004*ex?'fossil':r<.057?'ore_gold':r<.061?'deadtree':r<.066?'grass':null;}
   else if(rg==3){const tp=fd>.5?.1:.02;k=r<tp?'snowpine':r<tp+.02?'rock':r<tp+.03?'icecryst':r<tp+.034?'ore_iron':r<tp+.036?'ore_crystal':r<tp+.041?'bush':null;}
   else if(rg==4){k=r<.05?'deadtree':r<.13?'reed':r<.15?'mushroom':r<.17?'herb':r<.21?'grass':null;}
-  else if(rg==5){k=r<.025?'palm':r<.045?'shell':r<.053?'driftwood':r<.058?'rock':r<.066?'pebble':null;}
+  else if(rg==5){k=r<.025?'palm':r<.045?'shell':r<.053?'driftwood':r<.058?'rock':r<.074?'pebble':null;}
   if(k&&(OBJ[OID[k]].solid?free(x,y):true))L.o[i]=OID[k];}
  // 시작 지점 정리 + 난파선
  L.setObj(start.x+2,start.y,'wreck');L.setObj(start.x+1,start.y,'part');L.setObj(start.x+3,start.y,'part');
- {const put=(k,n,r0,r1)=>{let c=0;for(let t=0;t<400&&c<n;t++){const a=R()*6.283,d=r0+R()*(r1-r0),x=Math.round(start.x+Math.cos(a)*d),y=Math.round(start.y+Math.sin(a)*d);if(x<2||y<2||x>=W-2||y>=H-2)continue;const tt=L.tile(x,y);if(L.o[L.i(x,y)]||[T.DEEP,T.WATER,T.POND].includes(tt))continue;L.setObj(x,y,k);c++;}};put('pebble',6,2,7);put('driftwood',3,2,8);put('bush',3,3,9);put('grass',5,2,8);}
+ {const put=(k,n,r0,r1)=>{let c=0;for(let t=0;t<400&&c<n;t++){const a=R()*6.283,d=r0+R()*(r1-r0),x=Math.round(start.x+Math.cos(a)*d),y=Math.round(start.y+Math.sin(a)*d);if(x<2||y<2||x>=W-2||y>=H-2)continue;const tt=L.tile(x,y);if(L.o[L.i(x,y)]||[T.DEEP,T.WATER,T.POND].includes(tt))continue;L.setObj(x,y,k);c++;}};put('pebble',10,2,8);put('driftwood',5,2,9);put('bush',3,3,9);put('grass',5,2,8);put('rock',3,5,11);}
  L.meta={start,ruins,caves,groves,temple:{x:tx,y:ty},variant,seed};return L;}
 function genCave(seed,idx,depth){
  const W=72,H=72,L=new Layer('c'+idx+'_'+depth,W,H),R=mulberry(seed+idx*1013+depth*77);L.depth=depth;L.dark=true;

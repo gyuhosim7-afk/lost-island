@@ -93,3 +93,13 @@ ICONS.acc=(g,s,c,q)=>{c='#'+c;const gold='#ffd84a',gd='#b88a1a';
 BGEN.jewel=(rot)=>mkS(32,24,g=>{R(g,WDD,3,12,3,11);R(g,WDD,26,12,3,11);planks(g,1,8,30,6);R(g,WDD,1,13,30,1);
  R(g,'#3a2a4a',3,4,10,4);R(g,'#5a4a6a',3,4,10,1);E(g,'#e8404a',5,6,1.2,1);E(g,'#4a86f0',8,6,1.2,1);E(g,'#3ac870',11,6,1.2,1);
  R(g,MET,20,2,2,6);R(g,METD,18,7,6,1);E(g,'#bfe8ff',23,3,2.4,2.4);E(g,'#ffffff',22,2,.8,.8);R(g,'#c8b070',15,6,3,2);Pp(g,'#fff2a0',16,5);R(g,WDL,4,15,5,5);R(g,WD,24,15,5,5);});
+/* ===== 뜻밖의 보석: 낚시·곤충채집·삽질·거대 고목·발굴 흔적에서 극히 드물게 감정된 보석이 바로 나온다 =====
+   품질: 거친 50% · 맑은 30% · 빛나는 14% · 완벽한 5% · 전설의 1%, 종류: 기본 5종 (4%는 별의 눈물/용의 심장) */
+const GEM_SRC={fish:.006,net:.006,dig:.003,bigtree:.012,spot:.03,crack:.35};
+function rollGemQ(){const r=Math.random();return r<.5?1:r<.8?2:r<.94?3:r<.99?4:5;}
+function rareGem(src,x,y){const ch=(GEM_SRC[src]||0)*(1+accStats().luck);if(!(Math.random()<ch))return null;
+ let k;if(Math.random()<.04)k=Math.random()<.5?'star':'dragon';else{const ks=Object.keys(GEMK).filter(k=>!GEMK[k].rare);k=ks[Math.floor(Math.random()*ks.length)];}
+ const q=rollGemQ(),id=`gem_${k}_${q}`;if(!ITEMS[id])return null;INV.add(id,1,true);const pal=gemRamp(k);G.flags.luckyGems=(G.flags.luckyGems||0)+1;
+ FXR.world('lootBeam',x,y+6,{palette:pal},{life:3});FXR.world('manaBurst',x,y,{palette:pal});FXR.screen('levelUp',{text:q>=4?'LEGENDARY GEM!':'RARE GEM!'});sfx('rare');RT.shakeScreen=Math.max(RT.shakeScreen||0,.2);G.p.cheerT=1.6;
+ const where={fish:'낚싯바늘에',net:'채집망 속에',dig:'흙 속에',bigtree:'고목의 옹이 속에',spot:'흙 속 깊이',crack:'잊힌 상자 속에'}[src]||'';
+ UI.toast(`💎 믿을 수 없어! ${where} ${ITEMS[id].name}이(가) 반짝이고 있었다! (${GEMK[k].fx})`,'big');UI.dirty();return id;}

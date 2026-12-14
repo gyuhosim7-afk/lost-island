@@ -6,8 +6,13 @@ const ev=async(f,a)=>{try{return await p.evaluate(f,a)}catch(e){errs.push('EVAL 
 const step=async(name,f,a)=>{await ev(()=>{for(let i=8;i<G.p.inv.length;i++){const x=G.p.inv[i];if(x&&!['key_ruin','c_ancient_seed','c_void_crystal','pick_crystal','c_tablet_1','c_tablet_2','c_tablet_3'].includes(x.id))G.p.inv[i]=null;}});const r=await ev(f,a);await ev(()=>{document.querySelector('#story button')?.click();questTick();});const q=await ev(()=>({done:Object.keys(G.qdone),cur:curQuest()&&curQuest().id,rp:G.rp,lvl:rlvl()}));console.log(name.padEnd(14),JSON.stringify(r),'| quests',q.done.join(','),'cur',q.cur,'rp',q.rp,'lvl',q.lvl);};
 await ev(()=>{window.give=(o)=>{for(const k in o)INV.add(k,o[k],true)};window.tp=(x,y)=>{G.p.x=x*TS+8;G.p.y=y*TS+14;rebuildBmap();};window.freeNear=(x,y,w,h)=>{const L=surf();for(let r=0;r<40;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;const X=x+dx,Y=y+dy;let ok=true;for(let j=0;j<h&&ok;j++)for(let i=0;i<w&&ok;i++){if(!L.in(X+i,Y+j)){ok=false;break;}const t=L.tile(X+i,Y+j),o=L.obj(X+i,Y+j);if(WATERY.has(t)||t==T.WALL||o&&!OBJ[o].flat||bldAt(X+i,Y+j))ok=false;}if(ok)return[X,Y];}return null;};
  window.mineAt=(tx,ty,tool)=>{const it=ITEMS[tool];let n=0;while(curL().obj(tx,ty)&&n<40){hitObj(tx,ty,it.tool.kind,it.tool.tier);n++;}return n;};});
-// q1
-await step('q1',()=>{give({wood:20,stone:20,fiber:20});craft(RECIPES.find(r=>r.id=='axe_stone'));const s=surf().meta.start;const f=freeNear(s.x,s.y-4,1,1);return placeBld('campfire',f[0],f[1],0);});
+// q1: 난파선 → 돌멩이·유목 줍기 → 돌곡괭이 → 바위 캐기 → 모닥불 (실제 경로)
+await step('q1',()=>{const L=surf(),s=L.meta.start;tp(s.x,s.y);const w=findAnchor(s.x+2,s.y)||{tx:s.x+2,ty:s.y,o:L.obj(s.x+2,s.y)};doAct(w.tx,w.ty,OBJ[L.obj(w.tx,w.ty)]);
+ const pickUp=(keys,until)=>{for(let r=1;r<40&&!until();r++)for(let y=s.y-r;y<=s.y+r&&!until();y++)for(let x=s.x-r;x<=s.x+r&&!until();x++){const o=L.obj(x,y);if(o&&keys.includes(OBJ[o].key)){tp(x,y+1);hitObj(x,y,'hand',0);}}};
+ pickUp(['pebble'],()=>INV.count('stone')>=3);pickUp(['driftwood','bush'],()=>INV.count('wood')>=2);pickUp(['grass','bush'],()=>INV.count('fiber')>=2);const st0=INV.count('stone');
+ const made=craft(RECIPES.find(r=>r.id=='pick_stone'));let rock=null;for(let r=1;r<60&&!rock;r++)for(let y=s.y-r;y<=s.y+r&&!rock;y++)for(let x=s.x-r;x<=s.x+r;x++){const o=L.obj(x,y);if(o&&OBJ[o].key=='rock'){rock=[x,y];break;}}
+ tp(rock[0],rock[1]+1);const before=INV.count('stone');mineAt(rock[0],rock[1],'pick_stone');const mined=INV.count('stone')-before;
+ pickUp(['driftwood','bush'],()=>INV.count('wood')>=5);const f=freeNear(s.x,s.y-4,1,1);return{stoneFromPebbles:st0,made,mined,wood:INV.count('wood'),camp:placeBld('campfire',f[0],f[1],0)};});
 // q2
 await step('q2',()=>{give({wood:20,stone:10,fiber:10});const s=surf().meta.start;const f=freeNear(s.x+3,s.y-4,2,1);placeBld('workbench',f[0],f[1],0);G.rp+=12;research(TECHS.find(t=>t.id=='house'));return Object.keys(G.techs);});
 // q3: 5 regions + 10 dex (discover via real paths: visit regions by teleporting to region tiles, discover by rollColl)
@@ -15,8 +20,13 @@ await step('q3',()=>{const L=surf();const seen=new Set();for(let y=0;y<L.h;y+=3)
  let n=0;for(let i=0;i<200&&DEX.count()<10;i++){const c=rollColl(c=>!c.cre,{reg:playerReg()},true);if(c){INV.add(c.id,1);n++;}}return {visited:Object.keys(G.visited).length,dex:DEX.count()};});
 // q4 house+bed
 await step('q4',()=>{give({plank:60,wood:30,rope:10,stone:20,fiber:20,hide:4});const s=surf().meta.start;const f=freeNear(s.x,s.y-12,6,5);if(!f)return'no space';placeBld('house',f[0],f[1],0);return placeBld('bed',f[0]+1,f[1]+1,0);});
-// q5 keys from 4 ruins via doAct
-await step('q5',()=>{const L=surf(),out=[];for(const r of L.meta.ruins){tp(r.x,r.y+1);const o=L.obj(r.x,r.y);out.push(OBJ[o].key);if(OBJ[o].act)doAct(r.x,r.y,OBJ[o]);}return{chests:out,keys:INV.count('key_ruin'),tabs:['c_tablet_1','c_tablet_2','c_tablet_3'].map(t=>!!G.dex[t]),seeds:INV.count('c_ancient_seed')};});
+// q5: 유적 상자(석판) → 각 제단에 제물(물고기 3종 · 농작물 3종 · 곤충 3종 · 광물 세트) → 열쇠 4개
+await step('q5',()=>{const L=surf(),out=[];const dist=(cat)=>{const ids=COLLS.filter(c=>c.cat==cat&&!c.cre&&ITEMS[c.id]).slice(0,3).map(c=>c.id);for(const id of ids)INV.add(id,1,true);};
+ for(const r of L.meta.ruins){tp(r.x,r.y+1);const o=L.obj(r.x,r.y);out.push(OBJ[o].key);if(OBJ[o].act)doAct(r.x,r.y,OBJ[o]);}
+ const k0=INV.count('key_ruin');for(const r of L.meta.ruins){tp(r.x,r.y+1);doAct(r.x,r.y,OBJ[L.obj(r.x,r.y)]);}const noOffer=INV.count('key_ruin')-k0;
+ const bundle=[()=>dist('fish'),()=>give({wheat:1,corn:1,tomato:1}),()=>dist('insect'),()=>give({iron:3,gold:1,crystal:2})],prog=[];
+ L.meta.ruins.forEach((r,ri)=>{bundle[ri%4]();prog.push(ALTARS[ri%4].prog());tp(r.x,r.y+1);doAct(r.x,r.y,OBJ[L.obj(r.x,r.y)]);});
+ return{prog,chests:out,keysWithoutOffering:noOffer,keys:INV.count('key_ruin'),flags:G.flags.keys,tabs:['c_tablet_1','c_tablet_2','c_tablet_3'].map(t=>!!G.dex[t]),seeds:INV.count('c_ancient_seed')};});
 // q6 restore 2 groves
 await step('q6',()=>{const L=surf();if(INV.count('c_ancient_seed')<2)give({c_ancient_seed:2-INV.count('c_ancient_seed')});let k=0;for(const g of L.meta.groves.slice(0,2)){tp(g.x,g.y+1);doAct(g.x,g.y,OBJ[L.obj(g.x,g.y)]);k++;}return G.flags.restored;});
 // q7: lab + level5. RP must come from gameplay: count how many dex discoveries needed
