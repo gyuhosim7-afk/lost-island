@@ -74,6 +74,7 @@ function useSel(){const p=G.p;if(p.act||p.sleeping||p.dead)return;const s=INV.se
  if(it.type=='weapon'){swing('attack');return;}
  if(it.id=='bottle'){const tg=findTarget();if(WATERY.has(tg.tile)){if(tg.tile==T.POND){INV.remove('bottle',1);INV.add('water_raw',1);sfx('water');}else UI.toast('바닷물은 마실 수 없다. 연못이나 호수를 찾자.','warn');}else UI.toast('물가를 바라보고 사용하세요.');return;}
  if(it.use=='bag'){if(p.bag){UI.toast('이미 가방을 사용했습니다.');return;}p.bag=true;p.cap=36;INV.remove('backpack',1);UI.toast('인벤토리가 36칸으로 늘었다!','ok');return;}
+ if(it.id=='rot'){const tg=findTarget(),f=G.farms[tg.tx+','+tg.ty];if(f&&f.c&&f.st<3){f.st++;f.t=0;INV.remove('rot',1);floatText('거름!','#a8e060');sfx('pick');UI.dirty();return;}if(f){UI.toast('작물이 자라는 중인 밭에 뿌려야 합니다.');return;}eat('rot');return;}
  if(it.crop){const tg=findTarget();const f=G.farms[tg.tx+','+tg.ty];if(f){plantFarm(tg.tx,tg.ty,it.id);return;}if(it.food){eat(it.id);return;}UI.toast('농장 칸을 바라보고 사용하세요.');return;}
  if(it.food){eat(it.id);return;}
  swing('gather');}
@@ -216,7 +217,7 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
   if(p.fat<=0&&h>=6&&h<19||p.fat<=0&&RT.sleepCnt>40||(h>=6.2&&h<6.6&&p.fat<45)){wake('상쾌하게 일어났다.');}if(p.sleeping=='ground'&&p.hp<20)wake('추위에 몸이 떨려 깨어났다!');RT.sleepCnt=(RT.sleepCnt||0)+dt;}else RT.sleepCnt=0;
  G.time+=gdt;if(G.time>=G.weather.until)rollWeather();G.ev.active=G.ev.active.filter(e=>e.until>G.time);
  if(!p.dead){survival(gdt,!!p.sleeping);if(p.fat>=100&&!p.sleeping){UI.toast('너무 피곤해서 그 자리에 쓰러져 잠들었다...','warn');sleep(null);}}
- tickFarms(gdt);tickMachines(gdt);
+ tickFarms(gdt);tickMachines(gdt);tickSpoil(gdt);
  // 플레이어
  p.hurtT=Math.max(0,(p.hurtT||0)-dt);p.inv_t=Math.max(0,(p.inv_t||0)-dt);
  if(p.act){p.act.t+=dt;if(!p.act.done&&p.act.t>=p.act.hit){p.act.done=true;applyHit(p.act.kind);}if(p.act.t>=p.act.dur){p.act=null;p.anim='idle';}}
@@ -232,7 +233,7 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
  for(const[k,v]of RT.shake){if(v-dt<=0)RT.shake.delete(k);else RT.shake.set(k,v-dt);}
  RT.parts=RT.parts.filter(q=>{q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.kind!='z'&&q.kind!='heart')q.vy+=160*dt;else q.vx*=.95;return q.t<q.life;});
  RT.floats=RT.floats.filter(f=>{f.t+=dt;f.y-=14*dt;return f.t<1.3;});
- if(RT.drops)RT.drops=RT.drops.filter(d=>{if(d.lk!=G.lk)return true;if(Math.hypot(d.x-p.x,d.y-p.y)<14&&RT.time-d.t>1.5){const left=INV.add(d.id,d.n,true);if(left<d.n){d.n=left;}return d.n>0&&left>0;}return true;});
+ if(RT.drops)RT.drops=RT.drops.filter(d=>{if(d.lk!=G.lk)return true;if(Math.hypot(d.x-p.x,d.y-p.y)<14&&RT.time-d.t>1.5){const left=INV.add(d.id,d.n,true,d.f);if(left<d.n){d.n=left;}return d.n>0&&left>0;}return true;});
  RT.fade=Math.max(0,RT.fade-dt*1.5);RT.shakeScreen=Math.max(0,(RT.shakeScreen||0)-dt);
  acc1+=dt;acc2+=dt;acc4+=dt;
  if(acc1>=.25){acc1=0;const L=curL(),[tx,ty]=pTile();revealArea(L,tx,ty,L.depth?6:9);G.visited[playerReg()]=1;}

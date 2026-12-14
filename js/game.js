@@ -63,12 +63,14 @@ const DV=[[0,1],[-1,0],[0,-1],[1,0]];
 const INV={
  count(id){let n=0;for(const s of G.p.inv)if(s&&s.id==id)n+=s.n;return n;},
  countTag(tag){let n=0;for(const s of G.p.inv)if(s&&ITEMS[s.id]&&(ITEMS[s.id].tags||[]).includes(tag))n+=s.n;return n;},
- add(id,n=1,quiet){const it=ITEMS[id];if(!it){console.warn('item?',id);return n;}const inv=G.p.inv,cap=G.p.cap;let left=n;
-  for(let i=0;i<cap&&left>0;i++){const s=inv[i];if(s&&s.id==id&&s.n<it.stack){const k=Math.min(left,it.stack-s.n);s.n+=k;left-=k;}}
-  for(let i=0;i<cap&&left>0;i++){if(!inv[i]){const k=Math.min(left,it.stack);inv[i]={id,n:k};left-=k;}}
+ add(id,n=1,quiet,f){const it=ITEMS[id];if(!it){console.warn('item?',id);return n;}const left=stackPut(G.p.inv,G.p.cap,id,n,f);
   if(!quiet&&n-left>0)floatText(`+${n-left} ${it.name}`,'#fff');if(it.coll&&(n-left>0||!quiet))discover(id);
-  if(left>0){dropItem(id,left);if(!quiet)UI.toast('인벤토리가 가득 찼습니다. 바닥에 떨어뜨렸습니다.','warn');}
+  if(left>0){dropItem(id,left,f);if(!quiet)UI.toast('인벤토리가 가득 찼습니다. 바닥에 떨어뜨렸습니다.','warn');}
   UI.dirty();return left;},
+ /* 넣을 수 있는 개수 (ins를 먼저 뺀다고 가정) */
+ room(id,ins){const inv=G.p.inv.slice(0,G.p.cap).map(s=>s&&{id:s.id,n:s.n});const sub=(pred,n)=>{for(let i=inv.length-1;i>=0&&n>0;i--){const s=inv[i];if(s&&pred(s.id)){const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)inv[i]=null;}}};
+  for(const k in ins||{}){if(k[0]=='#'){const t=k.slice(1);sub(x=>(ITEMS[x].tags||[]).includes(t),ins[k]);}else sub(x=>x==k,ins[k]);}
+  const st=ITEMS[id].stack;let r=0;for(const s of inv)r+=!s?st:s.id==id?st-s.n:0;return r;},
  remove(id,n=1){const inv=G.p.inv;for(let i=inv.length-1;i>=0&&n>0;i--){const s=inv[i];if(s&&s.id==id){const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)inv[i]=null;}}UI.dirty();return n==0;},
  removeTag(tag,n){const list=G.p.inv.map((s,i)=>[s,i]).filter(([s])=>s&&(ITEMS[s.id].tags||[]).includes(tag)).sort((a,b)=>(COLL_BY_ID[a[0].id]?COLL_BY_ID[a[0].id].rar:0)-(COLL_BY_ID[b[0].id]?COLL_BY_ID[b[0].id].rar:0));
   for(const[s,i]of list){if(n<=0)break;const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)G.p.inv[i]=null;}UI.dirty();},
@@ -76,13 +78,24 @@ const INV={
  take(ins){for(const k in ins){if(k[0]=='#')INV.removeTag(k.slice(1),ins[k]);else INV.remove(k,ins[k]);}},
  sel(){return G.p.inv[G.p.sel];},
 };
-function dropItem(id,n){RT.drops=RT.drops||[];RT.drops.push({id,n,x:G.p.x,y:G.p.y,lk:G.lk,t:RT.time});}
+function dropItem(id,n,f){RT.drops=RT.drops||[];RT.drops.push({id,n,f,x:G.p.x,y:G.p.y,lk:G.lk,t:RT.time});}
+/* 묶음에 넣기: 같은 물건끼리 합치고, 상하는 음식은 개수 가중 평균으로 신선도를 합친다 */
+function stackPut(arr,lim,id,n,f){const st=ITEMS[id].stack,per=PERISH[id];f=f==null?1:f;
+ for(let i=0;i<lim&&n>0;i++){const s=arr[i];if(s&&s.id==id&&s.n<st){const k=Math.min(n,st-s.n);if(per)s.f=((s.f??1)*s.n+f*k)/(s.n+k);s.n+=k;n-=k;}}
+ for(let i=0;i<lim&&n>0;i++){if(!arr[i]){const k=Math.min(n,st);arr[i]=per?{id,n:k,f}:{id,n:k};n-=k;}}return n;}
+const freshTier=s=>!s||!PERISH[s.id]?0:(s.f??1)>=.5?0:(s.f??1)>=.2?1:2;
+const FRESHN=['신선함','조금 상함','상함'];
+/* 상하기: 가방과 모든 보관함 */
+function tickSpoil(gdt){const lists=[G.p.inv];for(const b of G.blds)if(b.data&&b.data.inv)lists.push(b.data.inv);let ch=false,rotted=0;
+ for(const arr of lists)for(let i=0;i<arr.length;i++){const s=arr[i];if(!s||!PERISH[s.id])continue;const t0=freshTier(s);s.f=(s.f??1)-gdt/(PERISH[s.id]*DAY);
+  if(s.f<=0){arr[i]={id:'rot',n:s.n};if(arr===G.p.inv)rotted+=s.n;ch=true;}else if(freshTier(s)!=t0)ch=true;}
+ if(rotted)UI.toast(`음식 ${rotted}개가 썩어버렸다.`,'warn');if(ch)UI.dirty();}
 /* ---------- 제작 ---------- */
 function stationNear(st){if(!st)return true;const[px,py]=pTile();if(G.lk!='s')return false;
  return G.blds.some(b=>{const d=BLD[b.t];if(d.station!=st&&!(st=='lab'&&d.station=='advlab'))return false;if(d.power&&!powered(b))return false;const cx=b.x+d.w/2,cy=b.y+d.h/2;return Math.abs(cx-px-.5)<d.w/2+3.5&&Math.abs(cy-py-.5)<d.h/2+3.5;});}
 function recUnlocked(r){if(!r.req)return true;if(r.req.tech&&!G.techs[r.req.tech])return false;return true;}
 function canCraft(r){return recUnlocked(r)&&stationNear(r.st)&&INV.has(r.ins);}
-function craft(r,times=1){let made=0;for(let i=0;i<times;i++){if(!canCraft(r))break;INV.take(r.ins);INV.add(r.out,r.n,true);made++;}
+function craft(r,times=1){let made=0;for(let i=0;i<times;i++){if(!canCraft(r))break;if(INV.room(r.out,r.ins)<r.n){if(!made){sfx('no');UI.toast('가방에 자리가 없습니다. 먼저 공간을 비우세요.','warn');}break;}INV.take(r.ins);INV.add(r.out,r.n,true);made++;}
  if(made){G.flags['crafted_'+r.id]=1;sfx('craft');UI.toast(`${ITEMS[r.out].name} ×${made*r.n} 제작 완료`,'ok');if(ITEMS[r.out].coll)discover(r.out);}return made;}
 /* ---------- 연구 ---------- */
 function techState(t){if(G.techs[t.id])return'done';const why=[];if(rlvl()<t.lvl)why.push(`연구 Lv.${t.lvl}`);if(t.base&&baseStage()<t.base)why.push(`기지 ${t.base}단계`);
@@ -130,7 +143,7 @@ function plantFarm(tx,ty,itemId){const f=G.farms[tx+','+ty];if(!f||f.c)return fa
 function harvestFarm(tx,ty,toInv=true,store){const f=G.farms[tx+','+ty];if(!f||!f.c||f.st<3)return false;const cr=CROPS[f.c];
  const out=[[cr.yield[0],rint(Math.random,cr.yield[1],cr.yield[2])]];if(cr.seed){const n=rint(Math.random,cr.seed[1],cr.seed[2]);if(n)out.push([cr.seed[0],n]);}
  for(const[id,n]of out){if(store)storeAdd(store,id,n);else INV.add(id,n);}f.c=null;f.st=0;f.t=0;if(!store)sfx('pick');return true;}
-function storeAdd(inv,id,n){const st=ITEMS[id].stack;for(let i=0;i<inv.length&&n>0;i++){const s=inv[i];if(s&&s.id==id&&s.n<st){const k=Math.min(n,st-s.n);s.n+=k;n-=k;}}for(let i=0;i<inv.length&&n>0;i++)if(!inv[i]){const k=Math.min(n,st);inv[i]={id,n:k};n-=k;}return n;}
+function storeAdd(inv,id,n,f){return stackPut(inv,inv.length,id,n,f);}
 function tickFarms(dt){const s=gSeason(),rain=['rain','storm','thunder'].includes(effWeather(0));
  for(const k in G.farms){const f=G.farms[k];if(!f.c||f.st>=3)continue;const cr=CROPS[f.c];if(!f.prot&&!cr.seasons.includes(s))continue;f.t+=dt*(rain&&!f.prot?1.4:1)*(f.prot?1.15:1);if(f.t>=cr.stages[f.st]){f.t=0;f.st++;}}}
 function tickMachines(dt){for(const b of G.blds){const d=BLD[b.t];if(d.fuel&&b.data.fuel>0)b.data.fuel=Math.max(0,b.data.fuel-dt);
@@ -153,9 +166,10 @@ function die(){if(G.p.dead)return;G.p.dead=true;UI.toast('쓰러졌습니다... 
  setTimeout(()=>{const p=G.p,sp=p.spawn||{lk:'s',...surf().meta.start};G.lk=sp.lk;p.x=sp.x*TS+8;p.y=sp.y*TS+14;Object.assign(p,{hp:50,hun:Math.max(p.hun,40),thi:Math.max(p.thi,40),tmp:50,fat:20,dead:false,sick:0});RT.cre=[];RT.bugs=[];RT.fish=null;RT.fade=1;},900);}
 function hurt(n,from){const p=G.p;if(p.dead||p.inv_t>0)return;p.hp=clamp(p.hp-n,0,100);p.hurtT=.35;p.inv_t=.5;if(p.sleeping)wake('공격을 받아 깨어났다!');
  if(from){const a=Math.atan2(p.y-from.y,p.x-from.x);moveEnt(p,Math.cos(a)*6,Math.sin(a)*6,4,'p');}RT.shakeScreen=.25;floatText('-'+n,'#ff5a5a');sfx('hurt');if(p.hp<=0)die();}
-function eat(id){const it=ITEMS[id];if(!it||!it.food)return false;const f=it.food,p=G.p;
+function eat(id){const it=ITEMS[id];if(!it||!it.food)return false;const p=G.p;let st=null;for(let i=p.inv.length-1;i>=0;i--)if(p.inv[i]&&p.inv[i].id==id){st=p.inv[i];break;}
+ const tr=freshTier(st),f=Object.assign({},it.food);if(tr==1){if(f.hun)f.hun=Math.round(f.hun*2/3);if(f.hp>0)f.hp=Math.round(f.hp/3);}else if(tr==2){if(f.hun)f.hun=Math.round(f.hun/2);if(f.hp>0)f.hp=0;}
  if(f.hun)p.hun=clamp(p.hun+f.hun,0,100);if(f.thi)p.thi=clamp(p.thi+f.thi,0,100);if(f.hp)p.hp=clamp(p.hp+f.hp,0,100);if(f.fat)p.fat=clamp(p.fat+f.fat,0,100);if(f.tmp)p.tmp=clamp(p.tmp+f.tmp,0,100);
- INV.remove(id,1);if(it.ret)INV.add(it.ret,1,true);if(it.sick&&Math.random()<it.sick){p.sick=12;UI.toast('배탈이 났다! (끓인 물을 마시자)','warn');}sfx('eat');return true;}
+ INV.remove(id,1);if(it.ret)INV.add(it.ret,1,true);if((it.sick||tr==2)&&Math.random()<(it.sick||.3)){p.sick=12;UI.toast('배탈이 났다! (끓인 물을 마시자)','warn');}sfx('eat');return true;}
 /* ---------- 수면 ---------- */
 function sleep(bed){const p=G.p;if(p.fat<15){UI.toast('아직 졸리지 않습니다.');return;}p.sleeping=bed?'bed':'ground';p.anim='sleep';if(bed){p.spawn={lk:'s',x:bed.x,y:bed.y+2};UI.toast('침대에서 잠들었다. (부활 지점 설정)');}else UI.toast('땅바닥에서 잠들었다. 체온에 주의!');RT.fish=null;}
 function wake(msg){const p=G.p;if(!p.sleeping)return;p.sleeping=null;p.anim='idle';if(msg)UI.toast(msg);}

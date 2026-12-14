@@ -23,7 +23,7 @@ IT('fish_cooked','구운 생선','food','fishc',{food:{hun:30,hp:4}});IT('bottle
 IT('water_raw','떠온 물','drink','bottle:raw',{food:{thi:25},sick:.3,ret:'bottle',desc:'끓이지 않은 물. 배탈이 날 수 있다.'});IT('water_clean','끓인 물','drink','bottle:clean',{food:{thi:45},ret:'bottle'});
 IT('mushroom','버섯','food','mush:c8803a',{food:{hun:6}});IT('mush_soup','버섯 수프','food','bowl:c8a070',{food:{hun:30,thi:10,tmp:8}});
 IT('stew','고기 스튜','food','bowl:a8582a',{food:{hun:50,thi:15,hp:10,tmp:10}});IT('herb_tea','약초차','drink','cup:8ac860',{food:{thi:30,hp:8,fat:-12,tmp:8}});
-IT('bandage','붕대','food','bandage',{food:{hp:25}});IT('potato','감자','seed','crop:potato',{food:{hun:8},crop:'potato'});IT('baked_potato','군감자','food','potatob',{food:{hun:25}});
+IT('rot','썩은 음식','food','mush:6a7a3a',{food:{hun:2},sick:.6,desc:'상해버린 음식. 먹으면 탈이 나기 쉽다. 밭에 뿌리면 거름이 되어 작물이 한 단계 자란다.'});IT('bandage','붕대','food','bandage',{food:{hp:25}});IT('potato','감자','seed','crop:potato',{food:{hun:8},crop:'potato'});IT('baked_potato','군감자','food','potatob',{food:{hun:25}});
 IT('wheat','밀','res','crop:wheat');IT('bread','빵','food','bread',{food:{hun:40,fat:-4}});IT('tomato','토마토','food','crop:tomato',{food:{hun:10,thi:8}});IT('corn','옥수수','food','crop:corn',{food:{hun:12}});
 IT('salad','샐러드','food','bowl:5ab84a',{food:{hun:30,thi:12,hp:6}});IT('seed_wheat','밀 씨앗','seed','seed:e8c860',{crop:'wheat'});IT('seed_tomato','토마토 씨앗','seed','seed:e86a4a',{crop:'tomato'});
 IT('seed_corn','옥수수 씨앗','seed','seed:ffd84a',{crop:'corn'});IT('cactus_fruit','선인장 열매','food','cfruit',{food:{hun:5,thi:15}});IT('coconut','코코넛','food','egg',{food:{hun:8,thi:14}});
@@ -351,3 +351,6 @@ const QUESTS=[
  {id:'q9',n:'기원 해독',d:'고급 연구 시설을 짓고 "기원 해독"을 연구하자. 석판 조각 I·II·III이 도감에 있어야 한다.',chk:g=>!!g.techs.origin&&g.dex.c_tablet_1&&g.dex.c_tablet_2&&g.dex.c_tablet_3,rw:{}},
  {id:'q10',n:'섬의 기원',d:'섬 중앙의 신전으로 가서 봉인을 풀자.',chk:g=>!!g.flags.ending,rw:{}},
 ];
+
+/* 상하는 음식: 신선도가 0이 되기까지의 날 수 (게임일) */
+const PERISH={meat:2,berry:4,mushroom:3,egg:3,shell:2,tomato:5,coconut:8,cactus_fruit:6,corn:6,cooked_meat:5,fish_cooked:4,cooked_egg:5,mush_soup:4,stew:5,baked_potato:6,bread:7,salad:3};

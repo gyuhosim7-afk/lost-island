@@ -51,7 +51,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   switch(a){case'close':this.close();return;
    case'use':{const s=G.p.inv[this.st.invSel];if(!s)break;this.useItem(s.id);break;}
    case'hold':{const i=this.st.invSel,h=G.p.sel;if(i==null)break;const inv=G.p.inv;[inv[i],inv[h]]=[inv[h],inv[i]];this.st.invSel=h;sfx('pick');break;}
-   case'drop':{const s=G.p.inv[this.st.invSel];if(!s)break;const n=v=='all'?s.n:1;INV.remove(s.id,n);dropItem(s.id,n);RT.drops[RT.drops.length-1].t=RT.time+2;break;}
+   case'drop':{const s=G.p.inv[this.st.invSel];if(!s)break;const n=v=='all'?s.n:1;INV.remove(s.id,n);dropItem(s.id,n,s.f);RT.drops[RT.drops.length-1].t=RT.time+2;break;}
    case'analyze':{const s=G.p.inv[this.st.invSel];if(s)analyze(s.id);break;}
    case'analyze2':analyze(v);break;
    case'sort':{const inv=G.p.inv,cap=G.p.cap,items=inv.slice(8,cap).filter(Boolean),order=['tool','weapon','food','drink','seed','res','mat','misc','coll'];items.sort((a,b)=>order.indexOf(ITEMS[a.id].type)-order.indexOf(ITEMS[b.id].type)||(a.id<b.id?-1:1));
@@ -76,23 +76,23 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   }
   this.dirty();this.renderPanel();},
  moveSlot(fa,ia,fb,ib){const A=fa=='p'?G.p.inv:this.st.store&&this.st.store.data.inv,B=fb=='p'?G.p.inv:this.st.store&&this.st.store.data.inv;if(!A||!B)return;if(fa=='p'&&ia>=G.p.cap||fb=='p'&&ib>=G.p.cap)return;
-  const a=A[ia],b=B[ib];if(a&&b&&a.id==b.id&&a!==b){const k=Math.min(a.n,ITEMS[a.id].stack-b.n);b.n+=k;a.n-=k;if(!a.n)A[ia]=null;}else{A[ia]=b;B[ib]=a;}sfx('pick');this.dirty();this.keepScroll=true;this.renderPanel();},
+  const a=A[ia],b=B[ib];if(a&&b&&a.id==b.id&&a!==b){const k=Math.min(a.n,ITEMS[a.id].stack-b.n);if(PERISH[a.id]&&k>0)b.f=((b.f??1)*b.n+(a.f??1)*k)/(b.n+k);b.n+=k;a.n-=k;if(!a.n)A[ia]=null;}else{A[ia]=b;B[ib]=a;}sfx('pick');this.dirty();this.keepScroll=true;this.renderPanel();},
  transfer(from,i){const b=this.st.store;if(!b)return;const src=from=='p'?G.p.inv:b.data.inv,s=src[i];if(!s)return;
-  if(from=='p'){const before=s.n;const left=storeLeft(b.data.inv,s.id,s.n);s.n=left;if(!s.n)src[i]=null;if(left==before)UI.toast('보관함이 가득 찼습니다','warn');}
-  else{const left=INV.add(s.id,s.n,true);if(left){s.n=left;}else src[i]=null;}sfx('pick');this.dirty();this.keepScroll=true;this.renderPanel();},
+  if(from=='p'){const before=s.n;const left=storeLeft(b.data.inv,s.id,s.n,s.f);s.n=left;if(!s.n)src[i]=null;if(left==before)UI.toast('보관함이 가득 찼습니다','warn');}
+  else{const left=INV.add(s.id,s.n,true,s.f);if(left){s.n=left;}else src[i]=null;}sfx('pick');this.dirty();this.keepScroll=true;this.renderPanel();},
  useItem(id){const it=ITEMS[id];if(!it)return;
   if(id=='c_rainbow_butterfly'){INV.remove(id,1);G.weather={k:'clear',until:G.time+DAY*.8,forced:1};UI.toast('무지개 나비를 날려보냈다. 하늘이 활짝 개었다!','big');FXR.screen('confetti',{palette:rarRamp(4)});return;}
   if(it.use=='bag'||it.food){const sel=G.p.sel,idx=G.p.inv.findIndex(s=>s&&s.id==id);if(it.food){if(eat(id)){UI.toast(`${it.name}을(를) 먹었다.`);}}else{G.p.sel=idx;useSel();G.p.sel=sel;}return;}
   if(it.tool||it.type=='weapon'||it.crop||id=='bottle'){const i=this.st.invSel,h=G.p.sel,inv=G.p.inv;[inv[i],inv[h]]=[inv[h],inv[i]];this.st.invSel=h;UI.toast(`${it.name}을(를) 손에 들었다.`);return;}
   UI.toast('직접 사용할 수 없는 아이템입니다.');},
  /* ---------- 탭: 인벤토리 ---------- */
- slotHTML(s,i,from,sel){const it=s&&ITEMS[s.id];const r=it&&it.coll?COLL_BY_ID[s.id].rar:-1;return`<div class="slot ${sel?'sel':''} ${i<8&&from=='p'?'hb':''}" data-slot="${i}" data-from="${from}" ${r>=0?`style="--rc:${RARC[r]}"`:''}>${it?img(it.ic,32)+(s.n>1?`<b>${s.n}</b>`:''):''}${r>=1?'<i class="rdot"></i>':''}</div>`;},
+ slotHTML(s,i,from,sel){const it=s&&ITEMS[s.id];const r=it&&it.coll?COLL_BY_ID[s.id].rar:-1;return`<div class="slot ${sel?'sel':''} ${i<8&&from=='p'?'hb':''}" data-slot="${i}" data-from="${from}" ${r>=0?`style="--rc:${RARC[r]}"`:''}>${it?img(it.ic,32)+(s.n>1?`<b>${s.n}</b>`:''):''}${r>=1?'<i class="rdot"></i>':''}${PERISH[s&&s.id]?`<i class="fr fr${freshTier(s)}" style="--f:${Math.round((s.f??1)*100)}%"></i>`:''}</div>`;},
  P_inv(){const p=G.p;let h=`<div class="invwrap"><div><div class="sub">핫바 (1~8)</div><div class="grid g8">`;for(let i=0;i<8;i++)h+=this.slotHTML(p.inv[i],i,'p',this.st.invSel==i);h+=`</div><div class="sub">가방 ${p.bag?'(확장됨)':''} <button class="mini" data-act="sort">정리</button></div><div class="grid g8">`;
   for(let i=8;i<36;i++)h+=i<p.cap?this.slotHTML(p.inv[i],i,'p',this.st.invSel==i):'<div class="slot lock">🔒</div>';h+='</div><p class="hint">드래그로 자리를 옮기고, 클릭하면 상세 정보를 봅니다.</p></div>';
   const s=p.inv[this.st.invSel];h+='<div class="detail">';
   if(s){const it=ITEMS[s.id],c=COLL_BY_ID[s.id];h+=`<div class="big">${img(it.ic,64)}</div><h3 ${c?`style="color:${RARC[c.rar]}"`:''}>${esc(it.name)} ×${s.n}</h3>`;
    if(c)h+=`<div class="tag" style="--rc:${RARC[c.rar]}">${RARN[c.rar]} ${CATS[c.cat]}</div><p>${esc(c.desc)}</p><p class="dim">${USETXT(c.use)}</p>`;else h+=`<p>${esc(it.desc||itemDesc(it))}</p>`;
-   if(it.food)h+=`<p class="dim">${foodTxt(it.food)}</p>`;if(it.tool)h+=`<p class="dim">${TOOLN[it.tool.kind]||'도구'} · 등급 ${it.tool.tier}</p>`;if(it.dmg)h+=`<p class="dim">공격력 ${it.dmg}</p>`;
+   if(it.food)h+=`<p class="dim">${foodTxt(it.food)}</p>`;if(PERISH[s.id])h+=`<p class="dim">신선도 ${Math.round((s.f??1)*100)}% · ${FRESHN[freshTier(s)]} (약 ${Math.max(0,(s.f??1)*PERISH[s.id]).toFixed(1)}일 남음)</p>`;if(it.tool)h+=`<p class="dim">${TOOLN[it.tool.kind]||'도구'} · 등급 ${it.tool.tier}</p>`;if(it.dmg)h+=`<p class="dim">공격력 ${it.dmg}</p>`;
    h+='<div class="btns">';if(it.food||it.use=='bag'||s.id=='c_rainbow_butterfly')h+=`<button data-act="use">${it.food?'먹기/마시기':'사용'}</button>`;if(it.tool||it.type=='weapon'||it.crop||s.id=='bottle'||it.light)h+=`<button data-act="hold">손에 들기</button>`;
    if(c)h+=`<button data-act="analyze">분석 (연구 +${Math.round(RARPTS[c.rar]*.8+1)}~)</button>`;h+=`<button data-act="drop">1개 버리기</button><button data-act="drop" data-v="all">모두 버리기</button></div>`;}
   else h+='<p class="dim">아이템을 선택하세요.</p>';
@@ -189,7 +189,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   <div class="quest-t">${q?`<b>▶ ${esc(q.n)}</b><br><span>${esc(q.d)}</span>`:'<b>섬의 기원을 밝혀냈다</b>'}<br><span class="dim">도감 ${DEX.count()}/${DEXN} · 연구 ${rpAvail()}점${G.ev.active.length?' · '+G.ev.active.map(e=>EVENTS.find(x=>x.id==e.id).n).join(', '):''}</span></div>`;
   const tg=!RT.place&&!this.tab?findTarget():null;let hint='';if(tg){if(tg.obj&&OBJ[tg.obj.o].act)hint='E: '+OBJ[tg.obj.o].n;else if(tg.bld)hint='E: '+BLD[tg.bld.t].n;else if(tg.cre)hint=`E: 관찰 (${G.dex[tg.cre.c.id]?tg.cre.c.n:'???'})`;else if(tg.node)hint=`${tg.node.kind=='plant'?'E':'Space'}: ${G.dex[tg.node.id]?COLL_BY_ID[tg.node.id].n:'무언가 빛나고 있다'}`;else if(tg.obj)hint=OBJ[tg.obj.o].n;else if(tg.tile==T.POND)hint='E: 물 마시기';}
   if(G.p.sleeping)hint='E: 일어나기';$('#hint').textContent=hint;$('#hint').style.display=hint?'':'none';},
- drawHot(){const p=G.p;let h='';for(let i=0;i<8;i++){const s=p.inv[i],it=s&&ITEMS[s.id];h+=`<div class="hs ${p.sel==i?'sel':''}" data-hs="${i}"><small>${i+1}</small>${it?img(it.ic,32)+(s.n>1?`<b>${s.n}</b>`:''):''}</div>`;}this.hot.innerHTML=h;
+ drawHot(){const p=G.p;let h='';for(let i=0;i<8;i++){const s=p.inv[i],it=s&&ITEMS[s.id];h+=`<div class="hs ${p.sel==i?'sel':''}" data-hs="${i}"><small>${i+1}</small>${it?img(it.ic,32)+(s.n>1?`<b>${s.n}</b>`:''):''}${PERISH[s&&s.id]?`<i class="fr fr${freshTier(s)}" style="--f:${Math.round((s.f??1)*100)}%"></i>`:''}</div>`;}this.hot.innerHTML=h;
   const s=p.inv[p.sel];$('#selname').textContent=s?ITEMS[s.id].name:'맨손';},
  drawMini(){const g=this.mctx,L=curL(),W=this.mini.width,H=this.mini.height,R=40,[px,py]=pTile();g.imageSmoothingEnabled=false;g.fillStyle='#000';g.fillRect(0,0,W,H);
   const im=mapImage(L);const s=W/(R*2);g.drawImage(im,px-R,py-R,R*2,R*2,0,0,W,H);
@@ -205,7 +205,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   const bt=(sel,fn)=>$(sel).addEventListener('pointerdown',e=>{e.preventDefault();initAudio();fn();});
   bt('#tb-use',()=>{if(RT.place||RT.demolish||RT.moveMode){this.confirmPlace();return;}useSel();});bt('#tb-act',()=>interact());bt('#tb-run',()=>{RT.runToggle=!RT.runToggle;$('#tb-run').classList.toggle('on',RT.runToggle);});}
 };
-function storeLeft(inv,id,n){const st=ITEMS[id].stack;for(let i=0;i<inv.length&&n>0;i++){const s=inv[i];if(s&&s.id==id&&s.n<st){const k=Math.min(n,st-s.n);s.n+=k;n-=k;}}for(let i=0;i<inv.length&&n>0;i++)if(!inv[i]){const k=Math.min(n,st);inv[i]={id,n:k};n-=k;}return n;}
+function storeLeft(inv,id,n,f){return stackPut(inv,inv.length,id,n,f);}
 function foodTxt(f){const m={hun:'허기',thi:'갈증',hp:'체력',fat:'피로',tmp:'체온'};return Object.entries(f).filter(([k,v])=>v).map(([k,v])=>`${m[k]} ${v>0?'+':''}${v}`).join(' · ');}
 function itemDesc(it){return{res:'기본 자원. 제작과 건축에 쓰인다.',food:'먹을 수 있다.',drink:'마실 수 있다.',tool:'도구. 손에 들고 Space로 사용한다.',weapon:'무기. 손에 들고 Space로 공격한다.',seed:'농장에 심을 수 있다.',mat:'가공된 재료.',misc:'특별한 물건.'}[it.type]||'';}
 /* 지도 이미지 (안개 포함) */
