@@ -18,7 +18,7 @@ def place(s,W=48,Hh=56,mirror=False,dy=0):
   if mirror:s=s[:,::-1]
   h,w=s.shape[:2];f=np.zeros((Hh,W,4),np.uint8)
   # 발 기준: 아래 1/4 영역의 무게중심을 가로 중앙(24)에
-  low=s[int(h*.75):,:,3]>0;xs=np.where(low)[1];cx=int(round(xs.mean())) if len(xs) else w//2
+  top=s[:min(h,20),:,3]>0;xs=np.where(top)[1];cx=int(round(xs.mean())) if len(xs) else w//2
   x0=24-cx;y0=Hh-1-h+dy
   for y in range(h):
     yy=y0+y

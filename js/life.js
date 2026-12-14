@@ -61,7 +61,8 @@ function spawnTick(dt){const L=curL(),p=G.p;spT.cre-=dt;spT.bug-=dt;spT.node-=dt
 function facingPt(d=12){const[dx,dy]=DV[G.p.dir];return[G.p.x+dx*d,G.p.y-5+dy*d];}
 function frontTile(){const[x,y]=facingPt(12);return[Math.floor(x/TS),Math.floor(y/TS)];}
 function findTarget(){const[fx,fy]=facingPt(12),[tx,ty]=frontTile(),L=curL(),[px,py]=pTile();
- const cre=RT.cre.filter(c=>c.lk==G.lk).map(c=>[c,Math.hypot(c.x-fx,c.y-c.sp.W*.3-fy)]).filter(a=>a[1]<14+a[0].r).sort((a,b)=>a[1]-b[1])[0];
+ const rch=(ITEMS[(INV.sel()||{}).id]||{}).reach||1,[cx,cy]=rch==1?[fx,fy]:facingPt(12*rch);
+ const cre=RT.cre.filter(c=>c.lk==G.lk).map(c=>[c,Math.hypot(c.x-cx,c.y-c.sp.W*.3-cy)]).filter(a=>a[1]<14*rch+a[0].r).sort((a,b)=>a[1]-b[1])[0];
  const node=nodeAt(tx,ty)||nodeAt(px,py);
  let ot=null;for(const[x,y]of[[tx,ty],[px,py]]){const o=L.obj(x,y);if(o&&!OBJ[o].hidden){ot={tx:x,ty:y,o};break;}if(o&&OBJ[o].hidden){ot=findAnchor(x,y);if(ot)break;}}
  return{cre:cre&&cre[0],node,obj:ot,bld:bldAt(tx,ty)||bldAt(px,py),tx,ty,tile:L.tile(tx,ty)};}
@@ -84,12 +85,12 @@ function applyHit(kind){const p=G.p,s=INV.sel(),it=s&&ITEMS[s.id],tg=findTarget(
  const tk=it&&it.tool?it.tool.kind:'hand',tier=it&&it.tool?it.tool.tier:0;
  if(tg.cre){const dmg=it&&it.dmg?it.dmg:tk=='axe'?3:tk=='pick'?2:1;tg.cre.damage(dmg+accStats().dmg+(p.hun<15?-1:0));sfx('hit');return;}
  if(tk=='net'){const b=RT.bugs.filter(b=>b.lk==G.lk).map(b=>[b,Math.hypot(b.x-facingPt(14)[0],b.y-facingPt(14)[1])]).sort((a,c)=>a[1]-c[1])[0];
-  if(b&&b[1]<22){RT.bugs.splice(RT.bugs.indexOf(b[0]),1);INV.add(b[0].id||b[0].c.id,1);sfx('pick');}else sfx('swish');return;}
+  if(b&&b[1]<22+(tier-1)*8){RT.bugs.splice(RT.bugs.indexOf(b[0]),1);INV.add(b[0].id||b[0].c.id,1);sfx('pick');}else sfx('swish');return;}
  if(tg.node){collectNode(tg.node,tk,tier);return;}
  if(tg.obj){hitObj(tg.obj.tx,tg.obj.ty,tk,tier);return;}
  if(tg.bld&&tg.bld.t=='farm'||G.farms[tg.tx+','+tg.ty]){const f=G.farms[tg.tx+','+tg.ty];if(f&&f.c&&f.st>=3){harvestFarm(tg.tx,tg.ty);return;}}
- if(tk=='shovel'){const t=tg.tile;if(t==T.SAND||t==T.DESERT){INV.add('sand',rint(Math.random,1,2));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#e8d498',6);}
-  else if([T.GRASS,T.JUNGLE,T.SWAMP,T.DIRT].includes(t)){INV.add('dirt',rint(Math.random,1,2));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#8a6a46',6);}
+ if(tk=='shovel'){const t=tg.tile;const xb=Math.max(0,tier-1);if(t==T.SAND||t==T.DESERT){INV.add('sand',rint(Math.random,1,2+xb));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#e8d498',6);}
+  else if([T.GRASS,T.JUNGLE,T.SWAMP,T.DIRT].includes(t)){INV.add('dirt',rint(Math.random,1,2+xb));sfx('dig');spawnParts(tg.tx*TS+8,tg.ty*TS+8,'#8a6a46',6);}
   else if(t==T.SNOW){INV.add('water_raw',0,true);UI.toast('눈을 파냈다.');}return;}
  sfx('swish');}
 function collectNode(n,tk,tier){const need=n.kind=='mineral'?'pick':n.kind=='dig'?'shovel':null;
@@ -157,7 +158,7 @@ function updObserve(dt){const o=RT.obs;if(!o)return;const c=o.c;if(!RT.cre.inclu
 function castRod(it){const[dx,dy]=DV[G.p.dir],L=curL(),[px,py]=pTile();let found=null;const range=4+it.tool.tier*2;
  for(let k=1;k<=range;k++){const tx=px+dx*k,ty=py+dy*k,t=L.tile(tx,ty);if(WATERY.has(t))found=[tx,ty,t];else if(found)break;}
  if(!found){UI.toast('물을 바라보고 낚싯대를 던지세요.');return;}const w=pWeather();
- RT.fish={st:'wait',t:2+Math.random()*4*(['rain','storm'].includes(w)?.6:1),tx:found[0],ty:found[1],deep:found[2]==T.DEEP,water:found[2]==T.POND?'pond':'sea'};{const f=RT.fish;FXR.world('ripples',f.tx*TS+8,f.ty*TS+10,{},{under:1,a:.8,follow:()=>RT.fish===f?{x:f.tx*TS+8,y:f.ty*TS+10}:null});}G.p.anim='tool';G.p.af=2;sfx('cast');}
+ RT.fish={st:'wait',t:(2+Math.random()*4*(['rain','storm'].includes(w)?.6:1))*(1-.2*(it.tool.tier-1)),tx:found[0],ty:found[1],deep:found[2]==T.DEEP,water:found[2]==T.POND?'pond':'sea'};{const f=RT.fish;FXR.world('ripples',f.tx*TS+8,f.ty*TS+10,{},{under:1,a:.8,follow:()=>RT.fish===f?{x:f.tx*TS+8,y:f.ty*TS+10}:null});}G.p.anim='tool';G.p.af=2;sfx('cast');}
 function updFish(dt){const f=RT.fish;if(!f)return;f.t-=dt;if(f.st=='wait'&&f.t<=0){f.st='bite';f.t=1.1;sfx('bite');}else if(f.st=='bite'&&f.t<=0){RT.fish=null;UI.toast('놓쳤다! 느낌표가 뜨면 바로 당기세요.');}}
 function catchFish(){const f=RT.fish;RT.fish=null;const ctx={reg:f.water=='sea'?5:playerReg(),deep:f.deep,water:f.water,depth:curL().depth};
  let c=rollColl(c=>(c.cat=='fish'||c.src=='fish'),ctx);if(f.water=='pond'&&!c)c=rollColl(c=>c.cat=='fish'&&c.cond.includes('pond')&&c.rar==0,{...ctx,anyReg:true},true);

@@ -34,6 +34,24 @@ TOOL('axe_stone','돌도끼','axe:stone','axe',1);TOOL('pick_stone','돌곡괭�
 TOOL('rod','낚싯대','rod','rod',1);TOOL('net','곤충채집망','net','net',1);TOOL('torch','횃불','torch','torch',1,{light:5,desc:'들고 있으면 주변을 밝히고 조금 따뜻하다.'});TOOL('lantern','랜턴','lantern','torch',2,{light:8});
 TOOL('axe_iron','철도끼','axe:iron','axe',2);TOOL('pick_iron','철곡괭이','pick:iron','pick',2);TOOL('pick_crystal','수정 곡괭이','pick:crystal','pick',3);TOOL('sickle_iron','철낫','sickle:iron','sickle',2);
 IT('club','나무 몽둥이','weapon','club',{dmg:3});IT('spear','돌창','weapon','spear:stone',{dmg:5,reach:1.4});IT('sword','철검','weapon','sword:iron',{dmg:9});IT('backpack','가방','misc','bag',{use:'bag',desc:'사용하면 인벤토리가 12칸 늘어난다. (최대 1회)'});
+/* ----- 추가 도구 / 무기 / 재료 / 음식 ----- */
+TOOL('shovel_iron','철삽','shovel:iron','shovel',2,{desc:'흙과 모래를 더 많이 퍼낸다.'});TOOL('axe_crystal','수정 도끼','axe:crystal','axe',3,{desc:'수정 날이 박힌 도끼. 나무를 몇 번 만에 베어낸다.'});
+TOOL('sickle_crystal','수정 낫','sickle:crystal','sickle',3,{desc:'풀과 덤불을 단번에 베어낸다.'});TOOL('shovel_crystal','수정 삽','shovel:crystal','shovel',3,{desc:'땅을 파면 흙과 모래가 넉넉히 나온다.'});
+TOOL('rod_iron','철 낚싯대','rod:iron','rod',2,{desc:'더 멀리 던지고 입질이 빨리 온다.'});TOOL('rod_crystal','수정 낚싯대','rod:crystal','rod',3,{desc:'아주 멀리 던지고 입질이 매우 빠르다.'});
+TOOL('net_iron','튼튼한 채집망','net:iron','net',2,{desc:'테가 넓어 곤충을 더 쉽게 잡는다.'});TOOL('lantern_crystal','수정 등불','lantern:crystal','torch',3,{light:11,desc:'수정이 차갑게 빛나 넓은 범위를 밝힌다.'});
+IT('bone_dagger','뼈 단검','weapon','dagger:bone',{dmg:4,reach:.9,desc:'짧지만 가볍고 날카롭다.'});IT('bone_spear','뼈창','weapon','spear:bone',{dmg:6,reach:1.5,desc:'뼈 촉을 단 긴 창. 멀리서 찌를 수 있다.'});
+IT('machete','철 마체테','weapon','machete',{dmg:8,reach:1,desc:'밀림을 헤치며 쓰기 좋은 넓적한 칼.'});IT('spear_iron','철창','weapon','spear:iron',{dmg:10,reach:1.5,desc:'철 촉을 단 창. 거리를 두고 싸울 수 있다.'});
+IT('warhammer','전투 망치','weapon','hammer:iron',{dmg:12,reach:1.1,desc:'강철 머리가 달린 무거운 망치.'});IT('crystal_spear','수정창','weapon','spear:crystal',{dmg:14,reach:1.6,desc:'수정 촉이 달린 창. 가장 멀리 닿는다.'});
+IT('crystal_sword','수정검','weapon','sword:crystal',{dmg:15,desc:'수정을 갈아 만든 푸른 검.'});IT('void_blade','공허의 검','weapon','sword:void',{dmg:20,reach:1.2,desc:'공허 수정이 깃든 검. 섬에서 가장 강한 무기.'});
+IT('sharp_stone','뗀돌','mat','flint',{desc:'돌을 깨뜨려 만든 날카로운 조각.'});IT('leather','무두질한 가죽','mat','leather',{desc:'손잡이와 끈에 쓰는 질긴 가죽.'});
+IT('glue','뼈 아교','mat','glue',{desc:'뼈를 고아 만든 접착제.'});IT('steel','강철','mat','ingot:8a9ab4',{desc:'철에 탄소를 더해 단단하게 만든 금속.'});
+IT('polished_crystal','연마 수정','mat','gem:9ae8ff:2',{desc:'정교하게 깎은 수정. 수정 장비의 핵심 재료.'});
+IT('fish_soup','생선 수프','food','bowl:e8d8b0',{food:{hun:40,thi:15,hp:8,tmp:10}});IT('kebab','고기 꼬치','food','skewer',{food:{hun:40,hp:6}});
+IT('corn_roast','군옥수수','food','cornr',{food:{hun:22}});IT('omelette','오믈렛','food','omelet',{food:{hun:35,hp:5}});
+IT('shell_soup','조개탕','food','bowl:d8e8e0',{food:{hun:30,thi:18,tmp:8}});IT('veggie_stew','채소 스튜','food','bowl:d86a3a',{food:{hun:55,thi:15,hp:6,tmp:8}});
+IT('berry_jam','열매잼','food','jar:d83a5a',{food:{hun:25,fat:-3},desc:'오래 두어도 상하지 않는다.'});IT('coconut_water','코코넛 물','drink','cup:f4f0e0',{food:{thi:35,hp:2}});
+IT('trail_mix','곡물 바','food','grainbar',{food:{hun:20,fat:-6},desc:'가볍게 먹을 수 있는 휴대 식량.'});IT('salve','약초 연고','food','jar:6ac860',{food:{hp:40},desc:'상처에 바르면 빠르게 회복된다.'});
+IT('ancient_bread','고대 곡물빵','food','bread:3ae8d0',{food:{hun:70,hp:20,fat:-20}});
 /* ===================== 월드 오브젝트 ===================== */
 const OBJ=[null];const OID={};
 function OB(key,o){o.key=key;o.id=OBJ.length;OBJ.push(o);OID[key]=o.id;}
@@ -95,14 +113,14 @@ const TECHS=[
  {id:'farm',n:'농경',cost:8,lvl:1,d:'농장을 만들고 씨앗을 심을 수 있다.'},
  {id:'house',n:'목조 건축',cost:12,lvl:1,d:'나무집, 침대, 탁자, 의자, 카펫, 바닥을 지을 수 있다.'},
  {id:'bio',n:'생물학',cost:15,lvl:2,d:'곤충채집망과 허수아비. 생물 도감에 행동 정보가 표시된다.'},
- {id:'iron',n:'제련술',cost:25,lvl:2,base:1,d:'대장간, 철 도구, 철검, 기어.'},
+ {id:'iron',n:'제련술',cost:25,lvl:2,base:1,d:'대장간, 철 도구·무기, 강철, 전투 망치, 기어.'},
  {id:'glass',n:'유리 공예',cost:30,lvl:3,d:'유리, 빈 병, 랜턴, 램프.'},
  {id:'lab',n:'연구소 설립',cost:40,lvl:3,base:2,d:'연구실 건설. 고급 연구가 가능해진다.'},
  {id:'dye',n:'염색학',cost:35,lvl:3,d:'희귀 식물로 특수 염료와 장식 깃발을 만든다.'},
  {id:'greenhouse',n:'온실 재배',cost:60,lvl:4,needs:'lab',d:'온실: 계절과 날씨에 상관없이 작물이 자란다.'},
  {id:'power',n:'동력학',cost:100,lvl:4,needs:'lab',d:'발전기와 광물 가공기.'},
  {id:'auto',n:'자동화',cost:130,lvl:5,needs:'lab',d:'자동 수확기: 주변 농장을 자동으로 수확한다(전력 필요).'},
- {id:'crystal',n:'수정 가공',cost:150,lvl:5,needs:'lab',d:'수정 곡괭이 (공허 광맥 채굴 가능).'},
+ {id:'crystal',n:'수정 가공',cost:150,lvl:5,needs:'lab',d:'연마 수정과 수정 도구·무기 (수정 곡괭이로 공허 광맥 채굴 가능).'},
  {id:'adv',n:'고대 공학',cost:250,lvl:6,needs:'lab',disc:'c_void_crystal',d:'고급 연구 시설. 공허 수정이 필요하다.'},
  {id:'origin',n:'기원 해독',cost:400,lvl:8,needs:'advlab',d:'고대 석판의 문자를 해독한다. 중앙 신전의 봉인을 풀 단서.'},
 ];
@@ -125,6 +143,30 @@ RC('meteor_iron','iron',3,{meteor_ore:2,coal:1},'forge',null,'재료');RC('axe_i
 RC('sword','sword',1,{iron:4,wood:1},'forge',null,'무기');
 RC('proc_iron','iron',2,{iron_ore:2},'processor',null,'재료');RC('proc_gold','gold',2,{gold_ore:2},'processor',null,'재료');RC('proc_gear','gear',2,{iron:3},'processor',null,'재료');
 RC('pick_crystal','pick_crystal',1,{crystal:5,iron:3,gold:1},'processor',{tech:'crystal'});
+/* ----- 추가 제작법 ----- */
+// 재료
+RC('sharp_stone','sharp_stone',1,{stone:2},null,null,'재료');RC('rope_hide','rope',2,{hide:1},'workbench',null,'재료');RC('leather','leather',1,{hide:2,fiber:1},'workbench',null,'재료');
+RC('charcoal','coal',1,{wood:3},'campfire',null,'재료');RC('glue','glue',2,{bone:2,water_clean:1},'campfire',null,'재료');RC('steel','steel',1,{iron:2,coal:2},'forge',{tech:'iron'},'재료');
+RC('proc_brick','brick',3,{stone:4},'processor',null,'재료');RC('proc_plank','plank',3,{wood:2},'processor',null,'재료');RC('proc_glass','glass',2,{sand:2,coal:1},'processor',{tech:'glass'},'재료');
+RC('polished_crystal','polished_crystal',1,{crystal:2},'processor',{tech:'crystal'},'재료');
+// 도구 (업그레이드: 하위 도구 + 재료)
+RC('axe_iron_up','axe_iron',1,{axe_stone:1,iron:2},'forge');RC('pick_iron_up','pick_iron',1,{pick_stone:1,iron:2},'forge');RC('sickle_iron_up','sickle_iron',1,{sickle:1,iron:1},'forge');
+RC('shovel_iron','shovel_iron',1,{shovel:1,iron:2},'forge');RC('rod_iron','rod_iron',1,{rod:1,iron:2,rope:1},'forge');RC('net_iron','net_iron',1,{net:1,iron:2,rope:2},'forge',{tech:'bio'});
+RC('axe_crystal','axe_crystal',1,{axe_iron:1,polished_crystal:2,steel:1,gold:1},'processor',{tech:'crystal'});RC('sickle_crystal','sickle_crystal',1,{sickle_iron:1,polished_crystal:2,gold:1},'processor',{tech:'crystal'});
+RC('shovel_crystal','shovel_crystal',1,{shovel_iron:1,polished_crystal:2,gold:1},'processor',{tech:'crystal'});RC('rod_crystal','rod_crystal',1,{rod_iron:1,polished_crystal:1,gold:1,rope:1},'processor',{tech:'crystal'});
+RC('lantern_crystal','lantern_crystal',1,{lantern:1,polished_crystal:2,gold:1},'processor',{tech:'crystal'});
+// 무기
+RC('bone_dagger','bone_dagger',1,{bone:2,sharp_stone:1,fiber:2},null,null,'무기');RC('bone_spear','bone_spear',1,{wood:3,bone:2,sharp_stone:1,glue:1},'workbench',null,'무기');
+RC('machete','machete',1,{iron:3,leather:1},'forge',null,'무기');RC('spear_iron','spear_iron',1,{spear:1,iron:3,rope:1},'forge',null,'무기');
+RC('warhammer','warhammer',1,{steel:3,plank:2,leather:1},'forge',{tech:'iron'},'무기');RC('crystal_spear','crystal_spear',1,{spear_iron:1,polished_crystal:3,gold:1},'processor',{tech:'crystal'},'무기');
+RC('crystal_sword','crystal_sword',1,{sword:1,polished_crystal:3,steel:1,gold:2},'processor',{tech:'crystal'},'무기');RC('void_blade','void_blade',1,{crystal_sword:1,c_void_crystal:1,steel:2,gold:3},'advlab',{tech:'adv'},'무기');
+// 음식
+RC('fish_soup','fish_soup',1,{'#fish':1,water_clean:1,herb:1},'campfire',null,'음식');RC('kebab','kebab',1,{meat:1,mushroom:1,wood:1},'campfire',null,'음식');
+RC('corn_roast','corn_roast',1,{corn:1},'campfire',null,'음식');RC('omelette','omelette',1,{egg:2,mushroom:1},'campfire',null,'음식');
+RC('shell_soup','shell_soup',1,{shell:3,water_clean:1},'campfire',null,'음식');RC('veggie_stew','veggie_stew',1,{potato:1,tomato:1,corn:1,water_clean:1},'campfire',null,'음식');
+RC('berry_jam','berry_jam',1,{berry:5,bottle:1},'campfire',null,'음식');RC('coconut_water','coconut_water',1,{coconut:1},null,null,'음식');
+RC('trail_mix','trail_mix',2,{berry:3,wheat:2},'workbench',null,'음식');RC('salve','salve',1,{herb:3,glue:1},'workbench',null,'음식');
+RC('ancient_bread','ancient_bread',1,{ancient_grain:2,water_clean:1},'campfire',null,'음식');
 /* ===================== 건축물 ===================== */
 const BLD={};
 function BD(id,n,cat,w,h,cost,o={}){BLD[id]=Object.assign({id,n,cat,w,h,cost,solid:1},o);}
@@ -356,4 +398,4 @@ const QUESTS=[
 ];
 
 /* 상하는 음식: 신선도가 0이 되기까지의 날 수 (게임일) */
-const PERISH={meat:2,berry:4,mushroom:3,egg:3,shell:2,tomato:5,coconut:8,cactus_fruit:6,corn:6,cooked_meat:5,fish_cooked:4,cooked_egg:5,mush_soup:4,stew:5,baked_potato:6,bread:7,salad:3};
+const PERISH={meat:2,berry:4,mushroom:3,egg:3,shell:2,tomato:5,coconut:8,cactus_fruit:6,corn:6,cooked_meat:5,fish_cooked:4,cooked_egg:5,mush_soup:4,stew:5,baked_potato:6,bread:7,salad:3,fish_soup:4,kebab:3,corn_roast:5,omelette:4,shell_soup:3,veggie_stew:5,coconut_water:3};
