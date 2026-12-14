@@ -150,7 +150,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  drawMap(){const cv=$('#bigmap');if(!cv)return;const L=curL(),z=this.st.mapZ;cv.width=L.w*z;cv.height=L.h*z;const g=cv.getContext('2d');g.drawImage(mapImage(L,true),0,0,L.w*z,L.h*z);
   const mk=(x,y,ch,col)=>{g.fillStyle=col;g.font=`bold ${6+z*3}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#000';g.lineWidth=2;g.strokeText(ch,x*z,y*z);g.fillText(ch,x*z,y*z);};
   if(!L.depth){const m=L.meta;for(const r of m.ruins)if(L.ex[L.i(r.x,r.y)])mk(r.x,r.y,'◆','#ffd36a');for(const c of m.caves)if(L.ex[L.i(c.x,c.y)])mk(c.x,c.y,'●','#c0a0ff');if(L.ex[L.i(m.temple.x,m.temple.y)])mk(m.temple.x,m.temple.y,'▲','#60ffe0');
-   for(const k of G.markers)mk(k.x,k.y,'★','#ff7070');for(const b of G.blds)if(b.t=='house'||b.t=='campfire'||b.t=='bed')mk(b.x+1,b.y+1,b.t=='house'?'⌂':'•','#fff');}
+   for(const k of G.markers)mk(k.x,k.y,'★','#ff7070');for(const gv of G.graves||[])if(gv.lk=='s')mk(gv.x/TS,gv.y/TS,'✚','#ffd86a');for(const b of G.blds)if(b.t=='house'||b.t=='campfire'||b.t=='bed')mk(b.x+1,b.y+1,b.t=='house'?'⌂':'•','#fff');}
   else if(L.ex[L.i(L.meta.start.x,L.meta.start.y)])mk(L.meta.start.x,L.meta.start.y,'↑','#fff');
   const[px,py]=pTile();g.fillStyle='#fff';g.strokeStyle='#e33';g.lineWidth=2;g.beginPath();g.arc(px*z,py*z,2+z,0,7);g.fill();g.stroke();
   const wrap=cv.parentElement;wrap.scrollLeft=px*z-wrap.clientWidth/2;wrap.scrollTop=py*z-wrap.clientHeight/2;},

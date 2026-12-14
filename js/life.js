@@ -127,6 +127,7 @@ function doAct(tx,ty,d){const L=curL(),i=L.i(tx,ty);
  }}
 function interact(){const p=G.p;if(p.sleeping){wake();return;}if(p.act||p.dead)return;const tg=findTarget(),s=INV.sel(),it=s&&ITEMS[s.id];
  if(RT.fish){useSel();return;}
+ {const gv=graveNear();if(gv){pickGrave(gv);return;}}
  if(tg.obj&&OBJ[tg.obj.o].act){doAct(tg.obj.tx,tg.obj.ty,OBJ[tg.obj.o]);return;}
  const fk=tg.tx+','+tg.ty,f=G.farms[fk];
  if(f){if(f.c&&f.st>=3){harvestFarm(tg.tx,tg.ty);swing('gather');return;}if(!f.c){if(it&&it.crop){plantFarm(tg.tx,tg.ty,it.id);return;}const seed=G.p.inv.find(x=>x&&ITEMS[x.id].crop);if(seed){plantFarm(tg.tx,tg.ty,seed.id);return;}UI.toast('심을 씨앗이 없습니다.');return;}
@@ -238,5 +239,38 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
  acc1+=dt;acc2+=dt;acc4+=dt;
  if(acc1>=.25){acc1=0;const L=curL(),[tx,ty]=pTile();revealArea(L,tx,ty,L.depth?6:9);G.visited[playerReg()]=1;}
  if(acc2>=1){acc2=0;for(const k in G.layers){const L=G.layers[k];L.resp=L.resp.filter(r=>{if(G.time<r.t)return true;const cur=L.o[r.i];if(cur&&cur!=OID.stump&&cur!=OID.berrybush_e)return false;if(k=='s'&&RT.bmap&&RT.bmap[r.i])return false;L.o[r.i]=r.o;return false;});}eventTick();}
- if(acc4>=2){acc4=0;questTick();G.markers=G.markers.filter(m=>m.until>G.time);}
+ boltTick(dt);
+ if(acc4>=2){acc4=0;raidTick();raidCheck();questTick();G.markers=G.markers.filter(m=>m.until>G.time);}
  FXR.update(dt);}
+
+/* ===== 생존 압박: 유품 가방 · 밤 습격 · 낙뢰 · 하드코어 ===== */
+/* 습격대: 기지 단계가 오를수록 강한 무리 (진척도 기반 확장) */
+const RAIDERS=[['늑대','거미','늪 슬라임'],['늑대','거미','늑대'],['재규어','늑대','거대 사마귀'],['재규어','거대 사마귀','늑대'],['그림자 표범','재규어','늑대'],['그림자 표범','재규어','거대 사마귀']];
+const creByName=n=>COLLS.find(c=>c.n==n&&c.cre);
+function baseCenter(){const sp=G.p.spawn;if(sp&&sp.lk=='s')return{x:sp.x,y:sp.y};const bs=G.blds.filter(b=>!BLD[b.t].tile);if(!bs.length)return null;let x=0,y=0;for(const b of bs){x+=b.x;y+=b.y;}return{x:Math.round(x/bs.length),y:Math.round(y/bs.length)};}
+function raidTick(){const bs=baseStage();if(bs<1||!G.blds.length)return;const day=gDay(),h=gHour();const R=G.raid=G.raid||{next:0,warned:-1,done:-1,n:0};
+ if(!R.next)R.next=day+3;if(R.next<day)R.next=day+1;
+ if(day==R.next-1&&R.warned!=R.next&&h>=6){R.warned=R.next;UI.toast('멀리서 짐승 무리의 울음소리가 들린다... 내일 밤(21시) 거점이 습격당할 것 같다! 무기와 회복약을 준비하자.','big');sfx('no');}
+ if(day==R.next&&h>=21&&R.done!=day){R.done=day;R.n++;startRaid(bs);R.next=day+Math.max(3,6-bs)+(Math.random()*2|0);}}
+function startRaid(bs){const c=baseCenter();if(!c)return;const near=G.lk=='s'&&Math.hypot(G.p.x/TS-c.x,G.p.y/TS-c.y)<26&&!G.p.dead;
+ if(!near){let lost=0;for(const b of G.blds){const inv=b.data&&b.data.inv;if(!inv)continue;for(let i=0;i<inv.length;i++){const s=inv[i];if(!s)continue;const it=ITEMS[s.id];if(!it||it.coll||it.type=='tool'||it.type=='weapon')continue;
+   const k=Math.ceil(s.n*.3);s.n-=k;lost+=k;if(s.n<=0)inv[i]=null;}}
+  G.markers=G.markers||[];UI.toast(lost?`거점을 비운 사이 짐승들이 창고를 헤집어 놓았다! (물건 ${lost}개를 잃었다)`:'거점을 비운 사이 짐승들이 다녀갔다.','big');return;}
+ const L=surf(),roster=RAIDERS[Math.min(RAIDERS.length-1,bs-1+Math.floor((G.raid.n-1)/3))],n=1+bs*2;RT.raid={ids:[],bs};
+ for(let k=0;k<n;k++){for(let t=0;t<20;t++){const a=Math.random()*6.28,r=10+Math.random()*5,tx=Math.round(c.x+Math.cos(a)*r),ty=Math.round(c.y+Math.sin(a)*r);
+   if(freeTile(L,tx,ty)&&!WATERY.has(L.tile(tx,ty))){const cc=creByName(roster[k%roster.length]);if(!cc)break;const e=spawnCre(cc,tx*TS+8,ty*TS+14);e.aggro=600;e.raid=1;RT.raid.ids.push(e);break;}}}
+ UI.toast(`짐승 ${RT.raid.ids.length}마리가 거점으로 몰려온다! 모두 물리치자!`,'big');RT.shakeScreen=.4;sfx('hurt');}
+function raidCheck(){const R=RT.raid;if(!R)return;const alive=R.ids.filter(e=>e.hp>0&&RT.cre.includes(e));if(alive.length)return;RT.raid=null;
+ if(G.p.dead){UI.toast('습격이 지나갔다...');return;}const rp=15*R.bs;gainRP(rp);INV.add('hide',R.bs+1);INV.add('bone',R.bs+1);UI.toast(`습격을 막아냈다! 연구 점수 +${rp}`,'big');FXR.screen('levelUp',{text:'DEFENDED!'});sfx('level');}
+/* 낙뢰: 1.3초 전에 바닥에 경고 원이 뜨고, 그 안에 있으면 큰 피해 */
+let boltT=12;
+function boltTick(dt){if(G.lk!='s'||G.p.dead||G.p.sleeping)return;const w=pWeather();if(w!='thunder'&&w!='storm'){boltT=Math.max(boltT,8);return;}if(inHouse(...pTile()))return;
+ if(RT.strike){RT.strike.t-=dt;if(RT.strike.t<=0){const s=RT.strike;RT.strike=null;RT.flash=.35;sfx('boom');RT.shakeScreen=.35;spawnParts(s.x,s.y,'#fff6a0',18);
+   if(Math.hypot(G.p.x-s.x,G.p.y-s.y-4)<20){hurt(w=='thunder'?22:15);UI.toast('번개에 맞았다! 폭풍 속에서는 집이나 동굴로 피하자.','warn');}}return;}
+ boltT-=dt*(w=='thunder'?1:.5);if(boltT<=0){boltT=10+Math.random()*16;const a=Math.random()*6.28,r=Math.random()<.5?Math.random()*10:12+Math.random()*30;RT.strike={x:G.p.x+Math.cos(a)*r,y:G.p.y+Math.sin(a)*r,t:1.3,T:1.3};sfx('cast');}}
+/* 유품 가방: 죽으면 가방(핫바 제외)이 그 자리에 남는다. 최근 3개까지 보존 */
+function dropGrave(){const p=G.p,items=[];for(let i=8;i<p.cap;i++){if(p.inv[i]){items.push(p.inv[i]);p.inv[i]=null;}}if(!items.length)return 0;
+ G.graves=G.graves||[];G.graves.push({lk:G.lk,x:p.x,y:p.y,items,day:gDay()});while(G.graves.length>3)G.graves.shift();UI.dirty();return items.reduce((a,s)=>a+s.n,0);}
+function graveNear(){if(!G.graves)return null;return G.graves.find(g=>g.lk==G.lk&&Math.hypot(g.x-G.p.x,g.y-G.p.y)<20)||null;}
+function pickGrave(g){let left=0;const keep=[];for(const s of g.items){const l=INV.add(s.id,s.n,true,s.f);if(l){keep.push({...s,n:l});left+=l;}}
+ if(keep.length){g.items=keep;UI.toast('가방이 가득 차서 일부만 챙겼다.','warn');}else{G.graves.splice(G.graves.indexOf(g),1);UI.toast('잃어버렸던 가방을 되찾았다!','ok');}sfx('chest');UI.dirty();}

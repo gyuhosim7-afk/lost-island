@@ -142,3 +142,4 @@ body.touch #tbtns button{font-size:13px;line-height:1.1;padding:0}
 .slot .fr,.hs .fr{position:absolute;left:3px;right:3px;bottom:2px;height:3px;background:rgba(0,0,0,.35);border-radius:2px;pointer-events:none}
 .slot .fr::after,.hs .fr::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--f);border-radius:2px;background:#5ad04a}
 .fr.fr1::after{background:#e8c040!important}.fr.fr2::after{background:#a86a3a!important}
+.hc{display:block;margin:6px 0;font-size:13px;color:var(--parch)}.hc input{vertical-align:middle}

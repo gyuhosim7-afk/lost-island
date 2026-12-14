@@ -38,7 +38,7 @@ async function boot(){CV=$('#game');CX=CV.getContext('2d');VOL=+(localStorage.ge
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false);});addEventListener('pagehide',()=>saveGame(false));
  const sv=await loadSave();const cont=$('#btn-cont');if(sv){cont.disabled=false;cont.textContent=`이어하기 (${Math.floor(sv.time/DAY)+1}일차 · 도감 ${Object.keys(sv.dex).length})`;}
  const qs=new URLSearchParams(location.search);$('#seed').value=qs.get('seed')||Math.floor(Math.random()*999999);
- $('#btn-new').onclick=()=>{initAudio();const v=$('#seed').value.trim()||String(Math.random());const seed=/^\d+$/.test(v)?+v:strSeed(v);if(sv&&!confirm('기존 저장을 덮어쓰고 새 게임을 시작할까요?'))return;startNew(seed);saveGame(false);};
+ $('#btn-new').onclick=()=>{initAudio();const v=$('#seed').value.trim()||String(Math.random());const seed=/^\d+$/.test(v)?+v:strSeed(v);if(sv&&!confirm('기존 저장을 덮어쓰고 새 게임을 시작할까요?'))return;startNew(seed);G.hard=!!($('#hard')&&$('#hard').checked);if(G.hard)UI.toast('하드코어 모드: 죽으면 저장이 지워집니다.','warn');saveGame(false);};
  $('#btn-rand').onclick=()=>{$('#seed').value=Math.floor(Math.random()*999999);};
  cont.onclick=()=>{initAudio();if(!sv)return;G=restore(sv);beginGame();UI.toast(`${gDay()+1}일차, 다시 섬으로.`,'ok');};
  drawTitleBg();requestAnimationFrame(loop);
