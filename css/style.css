@@ -143,3 +143,7 @@ body.touch #tbtns button{font-size:13px;line-height:1.1;padding:0}
 .slot .fr::after,.hs .fr::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--f);border-radius:2px;background:#5ad04a}
 .fr.fr1::after{background:#e8c040!important}.fr.fr2::after{background:#a86a3a!important}
 .hc{display:block;margin:6px 0;font-size:13px;color:var(--parch)}.hc input{vertical-align:middle}
+/* 도감: 종류별 묶음 */
+.dexlist{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.dsec{margin:8px 0 12px}.dsech{position:relative;font-weight:bold;color:#ffd86a;padding:4px 8px;background:rgba(58,32,20,.85);border:2px solid var(--woodd);border-radius:4px;overflow:hidden;text-shadow:1px 1px 0 #2a160e}
+.dsech small{color:#f0d6a8;margin-left:6px}.dsech i{position:absolute;left:0;bottom:0;height:3px;background:#ffd86a}
