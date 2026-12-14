@@ -10,9 +10,9 @@ const UPD={me:(document.querySelector('meta[name=build]')||{}).content||'dev',ne
   if(!G||!$('#game-ui').classList.contains('show')){this.apply();return;}this.cd=30;this.banner();},
  banner(){let el=$('#updbar');if(!el){el=document.createElement('div');el.id='updbar';document.body.appendChild(el);
    el.addEventListener('click',e=>{if(e.target.dataset.u=='now')this.apply();if(e.target.dataset.u=='later'){this.later=600;this.cd=0;el.remove();}});}
-  el.innerHTML=`✨ 새 버전이 나왔어요! <b>${Math.ceil(this.cd)}초</b> 뒤 저장하고 업데이트합니다. <button data-u="now">지금 업데이트</button><button data-u="later">10분 뒤에</button>`;},
+  el.innerHTML=`새 버전이 나왔어요. <b>${Math.ceil(this.cd)}초</b> 뒤 저장하고 업데이트합니다. <button data-u="now">지금 업데이트</button><button data-u="later">10분 뒤에</button>`;},
  safe(){if(!G||G.p.dead||RT.place)return false;if(RT.cre.some(c=>c.st=='chase'&&c.lk==G.lk))return false;if(RT.raid&&RT.raid.ids&&RT.raid.ids.length)return false;return true;},
- async apply(){if(this.busy)return;this.busy=true;const el=$('#updbar');if(el)el.innerHTML='💾 저장하고 업데이트하는 중...';
+ async apply(){if(this.busy)return;this.busy=true;const el=$('#updbar');if(el)el.innerHTML='저장하고 업데이트하는 중…';
   try{if(G){if(NET.room){await cloudSave('room:'+NET.room.code,true);sessionStorage.setItem('li_rejoin',NET.room.code);}else await saveGame(false);}}catch(e){}
   sessionStorage.setItem('li_upd_try',this.next||'');const u=new URL(location.href);u.searchParams.set('v',this.next||Date.now());location.replace(u.toString());},
  tick(dt){this.t-=dt;if(this.later>0)this.later-=dt;

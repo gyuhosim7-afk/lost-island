@@ -12,7 +12,7 @@
  --bg:var(--fill);--bg2:var(--frameLo);--line:var(--frame);--hi:var(--accent);--tx:var(--text);--dim:var(--textDim);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font:400 var(--fs)/var(--lh) "Galmuri11","DungGeunMo","NeoDunggeunmo",ui-monospace,"Malgun Gothic",monospace;user-select:none;-webkit-font-smoothing:none;font-smooth:never}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--text);font:400 var(--fs)/var(--lh) "Galmuri11","DungGeunMo","NeoDunggeunmo",ui-monospace,"Malgun Gothic",monospace;user-select:none;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:none;font-smooth:never}
 b,strong,h1,h2,h3{font-weight:700}
 canvas#game{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
 .pix,img{image-rendering:pixelated;image-rendering:crisp-edges}

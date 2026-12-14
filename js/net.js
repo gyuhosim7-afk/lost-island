@@ -96,8 +96,8 @@ function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.inner
   const go=kind=>async()=>{msg('잠시만요...');try{await netAuth(kind,$('#o-name').value.trim(),$('#o-pass').value);onlineUI();}catch(e){msg(e.message);}};
   $('#o-login').onclick=go('login');$('#o-reg').onclick=go('register');return;}
  box.innerHTML=`<div class="osub">온라인 · <b>${esc(NET.name)}</b> 님 <button class="mini" id="o-out">로그아웃</button></div>
-  <button id="o-cloud" class="big">☁ 클라우드에서 이어하기</button>
-  <div class="orow"><button id="o-new">👥 방 만들기</button><input id="o-code" placeholder="방 코드" maxlength="5"><button id="o-join">참가</button></div><div class="omsg"></div>`;
+  <button id="o-cloud" class="big">클라우드에서 이어하기</button>
+  <div class="orow"><button id="o-new">방 만들기</button><input id="o-code" placeholder="방 코드" maxlength="5"><button id="o-join">참가</button></div><div class="omsg"></div>`;
  $('#o-out').onclick=()=>{netLogout();onlineUI();};
  $('#o-cloud').onclick=async()=>{initAudio();msg('불러오는 중...');try{const sv=await cloudLoad('solo');if(!sv){msg('클라우드에 저장된 게임이 없습니다. 게임 중 설정 → 클라우드 저장을 눌러 올려두세요.');return;}G=restore(sv);beginGame();UI.toast(`클라우드에서 불러왔습니다 (${gDay()+1}일차)`,'ok');}catch(e){msg(e.message);}};
  const join=async code=>{initAudio();msg('섬으로 가는 중...');try{await roomJoin(code);}catch(e){NET.room=null;msg(e.message);}};

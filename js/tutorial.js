@@ -41,8 +41,8 @@ function drawTutArrow(ctx){const s=tutCur();if(!s||!s.obj||G.p.sleeping||UI.bloc
  else{const px=G.p.x,py=G.p.y-10,ang=Math.atan2(ty-py,tx-px),r=26,ax=px+Math.cos(ang)*r,ay=py+Math.sin(ang)*r;ctx.save();ctx.translate(ax,ay);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-3,-5);ctx.lineTo(-1,0);ctx.lineTo(-3,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}}
 /* HUD 안내 상자 */
 function tutHTML(){const s=tutCur();if(!s)return'';const i=G.tut,n=TUT.length;let prog='';if(s.goal){const k=INV.count(s.goal[0]);prog=` <span class="tutn">${Math.min(k,s.goal[1])}/${s.goal[1]} ${esc(ITEMS[s.goal[0]].name)}</span>`;}
- const a=TUTX.arrow;const dist=s.obj&&a&&a.d>3?`<div class="dim">↗ 노란 화살표를 따라가세요 (${Math.round(a.d)}칸)</div>`:'';
- return`<div id="tut"><div class="tuth">🧭 길잡이 ${i+1}/${n}<button id="tutx" title="튜토리얼 끄기">✕</button></div><b>${esc(s.n)}</b>${prog}<div>${s.d}</div>${dist}${s.note?`<div class="dim">${esc(s.note)}</div>`:''}<div class="tutbar"><i style="width:${Math.round(i/n*100)}%"></i></div></div>`;}
+ const a=TUTX.arrow;const dist=s.obj&&a&&a.d>3?`<div class="dim">노란 화살표를 따라가세요 (${Math.round(a.d)}칸)</div>`:'';
+ return`<div id="tut"><div class="tuth">길잡이 ${i+1}/${n}<button id="tutx" title="튜토리얼 끄기">✕</button></div><b>${esc(s.n)}</b>${prog}<div>${s.d}</div>${dist}${s.note?`<div class="dim">${esc(s.note)}</div>`:''}<div class="tutbar"><i style="width:${Math.round(i/n*100)}%"></i></div></div>`;}
 /* 안내 상자는 HUD와 따로 (내용이 바뀔 때만 다시 그림) */
 function tutBox(){let el=$('#tutbox');const h=G&&$('#game-ui').classList.contains('show')?tutHTML():'';if(!el){if(!h)return;el=document.createElement('div');el.id='tutbox';$('#game-ui').appendChild(el);el.addEventListener('click',e=>{if(e.target.id=='tutx')tutSkip();});}
  if(el._h!==h){el._h=h;el.innerHTML=h;el.style.display=h?'':'none';}}

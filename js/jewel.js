@@ -45,7 +45,7 @@ function mineRough(L,tx,ty,d){const ch=ROUGH_SRC[d.key];if(!L.depth||ch==null)re
  INV.add('rough_'+g,1);const x=tx*TS+8,y=ty*TS+8;
  if(g>=3){FXR.world('lootBeam',x,y+6,{palette:['#10101a',sh(RGR[g].c,.4),sh(RGR[g].c,.6),sh(RGR[g].c,.8),RGR[g].c,sh(RGR[g].c,1.3),sh(RGR[g].c,1.6),'#ffffff']},{life:2.5});sfx('rare');}
  else FXR.world('collectBurst',x,y,{palette:['#10101a',sh(RGR[g].c,.4),sh(RGR[g].c,.6),sh(RGR[g].c,.8),RGR[g].c,sh(RGR[g].c,1.3),sh(RGR[g].c,1.6),'#ffffff']});
- if(g==4){UI.toast('✨ 믿을 수 없어! 신비한 원석을 캐냈다! 보석 공방에서 감정해 보자.','big');FXR.screen('levelUp',{text:'MYSTERY ORE!'});}
+ if(g==4){UI.toast('믿을 수 없어! 신비한 원석을 캐냈다! 보석 공방에서 감정해 보자.','big');FXR.screen('levelUp',{text:'MYSTERY ORE!'});}
  else if(g>=2)UI.toast(`${RGR[g].n} 원석을 캐냈다!`,g==3?'big':'ok');else floatText(RGR[g].n+' 원석','#ddd');}
 /* 감정 */
 function appraise(g){const id='rough_'+g;if(!INV.count(id))return;const[cm,cn]=APPRAISE_COST[g];if(INV.count(cm)<cn){UI.toast(`감정 비용이 부족합니다: ${ITEMS[cm].name} ${cn}개`,'warn');sfx('no');return;}
@@ -61,14 +61,14 @@ function accCost(s,gem){const c=Object.assign({},ACCT[s].cost);c[gem]=(c[gem]||0
 function makeAcc(s,gem){const it=ITEMS[gem];if(!it||!it.gem)return;const c=accCost(s,gem);if(!INV.has(c)){UI.toast('재료가 부족합니다.','warn');sfx('no');return;}
  for(const k in c)INV.remove(k,c[k]);const id=`acc_${s}_${it.gem.k}_${it.gem.q}`;INV.add(id,1,true);sfx('craft');UI.toast(`${ITEMS[id].name} 완성! 사용하면 착용합니다.`,'ok');FXR.world('collectBurst',G.p.x,G.p.y-14,{palette:gemRamp(it.gem.k)});UI.dirty();}
 /* 패널 */
-UI.P_jewel=function(){const p=G.p,cnt=id=>INV.count(id);let h=`<div class="cols jw"><div><div class="sub">💎 원석 감정</div>`;let any=0;
+UI.P_jewel=function(){const p=G.p,cnt=id=>INV.count(id);let h=`<div class="cols jw"><div><div class="sub">원석 감정</div>`;let any=0;
  RGR.forEach((r,g)=>{const n=cnt('rough_'+g);if(!n)return;any=1;const[cm,cn]=APPRAISE_COST[g],ok=cnt(cm)>=cn;
   h+=`<div class="jwrow">${img('ic:rough:'+g,32)}<div><b style="color:${r.c}">${r.n} 원석</b> ×${n}<br><span class="dim">비용: ${ITEMS[cm].name} ${cn}개 (보유 ${cnt(cm)})</span></div><button data-act="jw" data-v="ap:${g}" ${ok?'':'disabled'}>감정</button></div>`;});
  if(!any)h+=`<p class="dim">원석이 없습니다. <b>지하 동굴</b>에서 바위나 광맥을 캐면 원석이 나와요. 깊은 층일수록 좋은 등급이 잘 나옵니다.</p>`;
  h+=`<p class="dim">등급: ${RGR.map(r=>`<span style="color:${r.c}">${r.n}</span>`).join(' · ')}<br>신비한 원석은 극히 드물게 나오며 전설급 보석이 됩니다.</p>`;
- h+=`<div class="sub">👑 착용 중</div>`;for(const s of ACCSLOTS){const id=p.acc&&p.acc[s],it=id&&ITEMS[id];
+ h+=`<div class="sub">착용 중</div>`;for(const s of ACCSLOTS){const id=p.acc&&p.acc[s],it=id&&ITEMS[id];
   h+=`<div class="jwrow">${it?img(it.ic,32):'<div class="jwempty"></div>'}<div><b>${ACCT[s].n}</b> ${it?esc(it.name):'<span class="dim">비어 있음</span>'}${it?`<br><span class="dim">${accDesc(s,it.acc.k,it.acc.q)}</span>`:''}</div>${it?`<button data-act="jw" data-v="un:${s}">해제</button>`:''}</div>`;}
- h+=`</div><div><div class="sub">🔨 보석 세공</div>`;const gems=[...new Set(p.inv.filter(s=>s&&ITEMS[s.id]&&ITEMS[s.id].gem).map(s=>s.id))];
+ h+=`</div><div><div class="sub">보석 세공</div>`;const gems=[...new Set(p.inv.filter(s=>s&&ITEMS[s.id]&&ITEMS[s.id].gem).map(s=>s.id))];
  if(!gems.length)h+=`<p class="dim">감정한 보석이 없습니다.</p>`;
  for(const gid of gems){const it=ITEMS[gid];h+=`<div class="jwgem">${img(it.ic,32)}<div><b>${esc(it.name)}</b> ×${cnt(gid)}<br><span class="dim">${GEMK[it.gem.k].fx}</span></div></div><div class="jwmk">`;
   for(const s in ACCT){const c=accCost(s,gid),ok=INV.has(c);h+=`<button data-act="jw" data-v="mk:${s}:${gid}" ${ok?'':'disabled'} title="${esc(accDesc(s,it.gem.k,it.gem.q))}">${ACCT[s].n}<small>${Object.entries(c).map(([k,n])=>`${k==gid?'보석':ITEMS[k].name} ${n}`).join(', ')}</small></button>`;}h+='</div>';}

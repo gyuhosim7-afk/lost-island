@@ -138,11 +138,11 @@ const BLK={on:false,sel:'wall_wood',rm:false,REACH:9,_g:null,dirty:true,rooms:[]
  /* --- 모드 / UI --- */
  toggle(v){if(!G||G.p.dead)return;const on=v==null?!this.on:!!v;if(on==this.on)return;if(on){if(G.lk!='s'){UI.toast('동굴에서는 블록 건축을 할 수 없습니다','warn');return;}if(UI.tab)UI.close();if(RT.place||RT.demolish||RT.moveMode)UI.cancelPlace();this.ensure();this._okRooms=this.okRooms();}
   this.on=on;this.drag=null;document.body.classList.toggle('blkmode',on);const mb=$('#mb-blk');if(mb)mb.classList.toggle('on',on);const tb=$('#tb-blk');if(tb)tb.classList.toggle('on',on);
-  if(on){this.renderBar();UI.toast(document.body.classList.contains('touch')?'블록 건축: 땅을 탭하면 놓기 · ⛏ 버튼을 켜고 탭하면 치우기 · 끌면 여러 칸':'블록 건축: 클릭으로 놓기(끌면 여러 칸) · 우클릭으로 치우기 · 1~0/휠 선택 · X 철거 전환 · G/Esc 끝내기');}else $('#blockbar').classList.remove('show');sfx('pick');},
+  if(on){this.renderBar();UI.toast(document.body.classList.contains('touch')?'블록 건축: 땅을 탭하면 놓기 · 치우기 버튼을 켜고 탭하면 치우기 · 끌면 여러 칸':'블록 건축: 클릭으로 놓기(끌면 여러 칸) · 우클릭으로 치우기 · 1~0/휠 선택 · X 철거 전환 · G/Esc 끝내기');}else $('#blockbar').classList.remove('show');sfx('pick');},
  renderBar(force){const bar=$('#blockbar');if(!bar||!this.on)return;const sig=this.sel+this.rm+BORDER.map(id=>INV.has(BLOCKS[id].cost)?1:0).join('')+this.okRooms()+(this.rm?'':insHTML(BLOCKS[this.sel].cost));if(!force&&sig==this._sig&&bar.classList.contains('show'))return;this._sig=sig;const d=BLOCKS[this.sel];let h='<div class="bbrow">';let last='';
   BORDER.forEach((id,i)=>{const b=BLOCKS[id];if(last&&b.L!=last)h+='<i class="bsep"></i>';last=b.L;const has=INV.has(b.cost);
    h+=`<button class="bb ${id==this.sel&&!this.rm?'on':''} ${has?'':'poor'}" data-b="${id}" title="${esc(b.n)} (${i<10?(i+1)%10:''})">${img('bi:'+id,32)}<small>${i<10?(i+1)%10:''}</small></button>`;});
-  h+=`<i class="bsep"></i><button class="bb rm ${this.rm?'on':''}" data-rm="1" title="철거 전환 (X)">⛏<small>X</small></button><button class="bb" data-close="1" title="끝내기 (G / Esc)">✕</button></div>`;
+  h+=`<i class="bsep"></i><button class="bb rm ${this.rm?'on':''}" data-rm="1" title="철거 전환 (X)">치우기<small>X</small></button><button class="bb" data-close="1" title="끝내기 (G / Esc)">✕</button></div>`;
   const rs=this.rooms.filter(r=>r.ok).length;
   h+=`<div class="bbinfo">${this.rm?'<b class="no">철거 모드</b> — 블록을 누르면 재료가 모두 돌아옵니다':`<b>${esc(d.n)}</b> <span class="dim">${LAYN[d.L]}</span> ${insHTML(d.cost)}`}<span class="dim"> · 완성된 방 ${rs}</span></div>`;
   bar.innerHTML=h;bar.classList.add('show');},
