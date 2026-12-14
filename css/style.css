@@ -155,3 +155,12 @@ body.touch #tbtns button{font-size:13px;line-height:1.1;padding:0}
 #chatin{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);width:min(90vw,420px);display:none;z-index:30;font:inherit;font-size:14px;padding:8px 10px;border:3px solid var(--woodd);border-radius:6px;background:#fff2d6;color:#3a2418}
 #chatin.show{display:block}
 .toast.chat{background:rgba(20,40,60,.92);border-color:#3a6a8a}
+/* 튜토리얼 길잡이 */
+#tutbox{position:absolute;left:10px;top:150px;width:290px;max-width:46vw;background:rgba(40,26,12,.9);border:2px solid #ffd86a;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;color:#fff4dc;z-index:6;pointer-events:auto;box-shadow:0 3px 10px #0008}
+#tutbox .tuth{display:flex;justify-content:space-between;align-items:center;color:#ffd86a;font-size:12px;margin-bottom:3px}
+#tutbox .tuth button{background:none;border:0;color:#c8b08a;font-size:14px;cursor:pointer;padding:0 4px}
+#tutbox b{color:#ffe9a8}#tutbox .tutn{background:#ffd86a;color:#3a2200;border-radius:9px;padding:0 6px;font-size:11px;font-weight:bold}
+#tutbox .dim{color:#c8b08a;font-size:11.5px;margin-top:2px}
+#tutbox .tutbar{height:4px;background:#0006;border-radius:2px;margin-top:6px}#tutbox .tutbar i{display:block;height:100%;background:#ffd86a;border-radius:2px}
+#updbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;background:#20304a;border:2px solid #8fd0ff;border-radius:8px;padding:8px 12px;color:#e8f4ff;font-size:14px;box-shadow:0 4px 14px #000a;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw}
+#updbar button{background:#8fd0ff;color:#0c1a2c;border:0;border-radius:5px;padding:4px 10px;font-weight:bold;cursor:pointer}#updbar button+button{background:#3a4c66;color:#cfe4ff}

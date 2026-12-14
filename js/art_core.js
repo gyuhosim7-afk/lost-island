@@ -205,6 +205,7 @@ SPR.reg('herb',(season)=>mkS(16,16,g=>{const w=season=='winter';for(let i=0;i<5;
 SPR.reg('cactus',(v)=>mkS(16,24,g=>{R(g,'#3a8a4a',5,4,6,19);R(g,'#4aa85a',6,4,2,19);R(g,'#3a8a4a',1,10,4,3);R(g,'#3a8a4a',1,6,3,6);R(g,'#3a8a4a',11,12,4,3);R(g,'#3a8a4a',12,8,3,7);for(let i=0;i<7;i++)Pp(g,'#e8f0c0',5+(i%2)*5,6+i*2);if(+v)Pp(g,'#ff5a8a',8,3);}));
 SPR.reg('reed',()=>mkS(16,24,g=>{for(let i=0;i<5;i++){const x=3+i*2.4;Ln(g,'#6a8a3a',x,22,x+(i-2)*.6,6+i%2*3);R(g,'#7a4a2a',x+(i-2)*.6-.5,4+i%2*3,2,4);}}));
 SPR.reg('shell',(v)=>mkS(16,16,g=>{const c=['#ffd0d8','#fff0c8','#d0e8ff'][+v%3];E(g,c,8,10,4,3);E(g,sh(c,.85),8,11,3,2);for(let i=0;i<3;i++)Ln(g,sh(c,.7),8,13,5+i*3,8);}));
+SPR.reg('pebble',v=>mkS(16,16,g=>{v=(+v||0)%3;const P=[[[4,9,4,3],[9,11,3,2],[7,6,2,2]],[[5,10,5,3],[10,8,3,3]],[[3,11,3,2],[7,9,4,4],[11,11,2,2]]][v];for(const[x,y,w,h]of P){R(g,'#4a4c54',x,y+h-1,w,1);R(g,'#8a8d96',x,y,w,h-1);R(g,'#b8bbc4',x,y,w-1,1);R(g,'#2a2c30',x,y+h,w,1);}}));
 SPR.reg('driftwood',()=>mkS(16,16,g=>{Ln(g,'#8a6a44',2,12,13,9,2);Ln(g,'#a8885a',3,11,12,8);Ln(g,'#6a4a2c',7,10,10,5);R(g,'#c8a878',12,8,2,2);}));
 SPR.reg('stump',(season)=>mkS(16,16,g=>{E(g,'#6b4a2c',8,11,6,3.5);E(g,'#c8a070',8,9.5,5,2.6);E(g,'#a8804e',8,9.5,3,1.5);E(g,'#c8a070',8,9.5,1,.6);}));
 SPR.reg('pillar',(broken)=>{broken=+broken;return mkS(16,32,g=>{const h=broken?14:26;R(g,'#8b877b',3,31-h,10,h);R(g,'#a8a398',3,31-h,3,h);R(g,'#6a665c',11,31-h,2,h);R(g,'#7a766a',1,28,14,3);R(g,'#a8a398',2,27,12,1);

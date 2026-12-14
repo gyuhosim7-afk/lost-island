@@ -109,6 +109,7 @@ const DEX={count(){return Object.keys(G.dex).length;}};
 function discover(id,where){const c=COLL_BY_ID[id];if(!c)return;let d=G.dex[id];
  if(!d){const[tx,ty]=pTile();d=G.dex[id]={cnt:0,day:gDay(),season:gSeason(),hour:gHour(),reg:playerReg(),x:tx,y:ty,lk:G.lk,w:pWeather()};gainRP(RARPTS[c.rar],'dex');
   UI.discover(c);sfx(c.rar>=3?'rare':'disc');const opts={palette:rarRamp(c.rar)};FXR.world(c.rar>=3?'manaBurst':'collectBurst',G.p.x,G.p.y-14,opts);if(c.rar>=3)FXR.world('collectBurst',G.p.x,G.p.y-14,opts);
+  {const n=DEX.count();if(n%25==0)setTimeout(()=>FXR.screen('achievement',{title:'DEX '+n+'/500',text:'DISCOVERED'},.16),900);}
   checkRegionDex();}
  d.cnt++;UI.dirty();}
 function rarRamp(r){const c=RARC[r];return[mixc('#06040c',c,.12),mixc('#06040c',c,.3),mixc('#06040c',c,.5),mixc('#06040c',c,.72),c,mixc(c,'#ffffff',.35),mixc(c,'#ffffff',.65),'#ffffff'];}
@@ -165,14 +166,14 @@ function speedMul(){const p=G.p;let m=1;if(p.thi<20)m*=.8;if(p.fat>75)m*=.82;if(
 function die(){if(G.p.dead)return;G.p.dead=true;sfx('hurt');
  if(G.hard&&!NET.room){UI.toast('쓰러졌습니다...','big');setTimeout(()=>{deleteSave().then(()=>{UI.story([`${gDay()}일째, 당신의 생존 기록은 여기서 끝났습니다.`,`도감 ${Object.keys(G.dex).length}종 · 연구 레벨 ${rlvl()}`,'하드코어 모드에서는 죽으면 다시 시작해야 합니다.'],'처음으로');$('#story button').onclick=()=>location.href=location.pathname;});},1200);return;}
  const lost=dropGrave();UI.toast(lost?`쓰러졌습니다... 가방 속 물건 ${lost}개를 쓰러진 자리에 두고 왔습니다. (지도에 표시)`:'쓰러졌습니다... 정신을 차려보니 거점으로 돌아와 있습니다.','big');
- setTimeout(()=>{const p=G.p,sp=p.spawn||{lk:'s',...surf().meta.start};G.lk=sp.lk;p.x=sp.x*TS+8;p.y=sp.y*TS+14;Object.assign(p,{hp:50,hun:Math.max(p.hun,40),thi:Math.max(p.thi,40),tmp:50,fat:20,dead:false,sick:0});RT.cre=[];RT.bugs=[];RT.fish=null;RT.fade=1;},900);}
-function hurt(n,from){const p=G.p;if(p.dead||p.inv_t>0)return;p.hp=clamp(p.hp-n,0,100);p.hurtT=.35;p.inv_t=.5;if(p.sleeping)wake('공격을 받아 깨어났다!');
- if(from){const a=Math.atan2(p.y-from.y,p.x-from.x);moveEnt(p,Math.cos(a)*6,Math.sin(a)*6,4,'p');}RT.shakeScreen=.25;floatText('-'+n,'#ff5a5a');sfx('hurt');if(p.hp<=0)die();}
+ setTimeout(()=>{const p=G.p,sp=p.spawn||{lk:'s',...surf().meta.start};G.lk=sp.lk;p.x=sp.x*TS+8;p.y=sp.y*TS+14;Object.assign(p,{hp:50,hun:Math.max(p.hun,40),thi:Math.max(p.thi,40),tmp:50,fat:20,dead:false,sick:0});RT.cre=[];RT.bugs=[];RT.fish=null;RT.fade=1;AMB.reset();FXR.world('resurrection',p.x,p.y+2);},900);}
+function hurt(n,from){const p=G.p;if(p.dead||p.inv_t>0)return;const hp0=p.hp;p.hp=clamp(p.hp-n,0,100);if(hp0>=30&&p.hp<30&&p.hp>0)FXR.world('heartLost',p.x,p.y-30);p.hurtT=.35;p.inv_t=.5;if(p.sleeping)wake('공격을 받아 깨어났다!');
+ if(from){const a=Math.atan2(p.y-from.y,p.x-from.x);moveEnt(p,Math.cos(a)*6,Math.sin(a)*6,4,'p');}RT.shakeScreen=.25;if(!FXR.world('damageNumber',p.x+4,p.y-22,{text:'-'+Math.round(n)}))floatText('-'+n,'#ff5a5a');sfx('hurt');if(p.hp<=0)die();}
 function eat(id){const it=ITEMS[id];if(!it||!it.food)return false;const p=G.p;let st=null;for(let i=p.inv.length-1;i>=0;i--)if(p.inv[i]&&p.inv[i].id==id){st=p.inv[i];break;}
  const tr=freshTier(st),f=Object.assign({},it.food);if(tr==1){if(f.hun)f.hun=Math.round(f.hun*2/3);if(f.hp>0)f.hp=Math.round(f.hp/3);}else if(tr==2){if(f.hun)f.hun=Math.round(f.hun/2);if(f.hp>0)f.hp=0;}
  if(f.hun)p.hun=clamp(p.hun+f.hun,0,100);if(f.thi)p.thi=clamp(p.thi+f.thi,0,100);if(f.hp)p.hp=clamp(p.hp+f.hp,0,100);if(f.fat)p.fat=clamp(p.fat+f.fat,0,100);if(f.tmp)p.tmp=clamp(p.tmp+f.tmp,0,100);
- INV.remove(id,1);if(it.ret)INV.add(it.ret,1,true);if((it.sick||tr==2)&&Math.random()<(it.sick||.3)){p.sick=12;UI.toast('배탈이 났다! (끓인 물을 마시자)','warn');}sfx('eat');return true;}
+ INV.remove(id,1);G.tutAte=1;if(it.ret)INV.add(it.ret,1,true);if((it.sick||tr==2)&&Math.random()<(it.sick||.3)){p.sick=12;UI.toast('배탈이 났다! (끓인 물을 마시자)','warn');}sfx('eat');return true;}
 /* ---------- 수면 ---------- */
-function sleep(bed){const p=G.p;if(p.fat<15){UI.toast('아직 졸리지 않습니다.');return;}p.sleeping=bed?'bed':'ground';p.anim='sleep';if(bed){p.spawn={lk:'s',x:bed.x,y:bed.y+2};UI.toast('침대에서 잠들었다. (부활 지점 설정)');}else UI.toast('땅바닥에서 잠들었다. 체온에 주의!');RT.fish=null;}
+function sleep(bed){const p=G.p;if(p.fat<15){UI.toast('아직 졸리지 않습니다.');return;}p.sleeping=bed?'bed':'ground';p.anim='sleep';if(bed){p.spawn={lk:'s',x:bed.x,y:bed.y+2};UI.toast('침대에서 잠들었다. (부활 지점 설정)');}else UI.toast('땅바닥에서 잠들었다. 체온에 주의!');RT.fish=null;FXR.full('iris');FXR.world('sleep',p.x,p.y,{},{follow:()=>G.p.sleeping?{x:G.p.x+6,y:G.p.y-14}:null});}
 function wake(msg){const p=G.p;if(!p.sleeping)return;p.sleeping=null;p.anim='idle';if(msg)UI.toast(msg);}
 function floatText(s,col){RT.floats.push({s,col,x:G.p.x,y:G.p.y-30-RT.floats.length%3*8,t:0});}

@@ -166,7 +166,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   ${netOn()?`<div class="sub">온라인</div><p>${NET.token?`<b>${esc(NET.name)}</b> 님으로 로그인됨${NET.room?` · 방 <b>${NET.room.code}</b> (친구에게 이 코드를 알려주세요)`:' · 3분마다 클라우드에 자동 저장'}`:'로그인하지 않음 (시작 화면에서 로그인)'}</p>${NET.token?`<div class="btns"><button data-act="cloudsave">☁ 지금 클라우드에 저장</button>${NET.room?'':'<button data-act="logout">로그아웃</button>'}</div>`:''}`:''}
   <div class="btns"><button data-act="save">지금 저장</button><button data-act="newgame" class="danger">새 게임</button></div><p class="dim">자동 저장: 30초마다 · 시드 ${G.seed}${G.variant?` · 변종 섬: ${VARIANTS[G.variant].n}`:''}</p>
   <div class="sub">조작법</div><table class="keys"><tr><th>WASD/방향키</th><td>이동 (Shift 달리기)</td></tr><tr><th>Space / 좌클릭</th><td>도구 사용 · 공격 · 채집</td></tr><tr><th>E / 우클릭</th><td>상호작용 · 관찰 · 줍기 · 수면</td></tr><tr><th>1~8 / 휠</th><td>핫바 선택</td></tr><tr><th>I C B K R M</th><td>인벤토리·제작·건축·도감·연구·지도</td></tr><tr><th>Esc</th><td>닫기 / 설정</td></tr></table>
-  <p class="dim">팁: 동물을 바라보고 E로 관찰을 시작해 잠시 곁에 머무르면 도감에 등록됩니다. 곤충은 채집망, 물고기는 낚싯대(물을 바라보고 사용 → '!' 가 뜨면 다시 사용).</p></div></div>`;return h;},
+  <p class="dim">팁: 동물을 바라보고 E로 관찰을 시작해 잠시 곁에 머무르면 도감에 등록됩니다. 곤충은 채집망, 물고기는 낚싯대(물을 바라보고 사용 → '!' 가 뜨면 다시 사용).</p><p class="dim">게임 버전 ${UPD.me} · 새 버전이 나오면 자동으로 업데이트됩니다.</p></div></div>`;return h;},
  /* ---------- 배치 ---------- */
  startPlace(id,move){RT.place={id,rot:move?move.rot:0,move};RT.demolish=false;this.showPlacebar();},
  showPlacebar(){$('#placebar').classList.add('show');$('#placebar').querySelector('[data-a=rot]').style.display=RT.place?'':'none';$('#placebar').querySelector('[data-a=ok]').style.display=RT.place?'':'none';},
@@ -178,7 +178,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  cancelPlace(){RT.place=null;RT.demolish=false;RT.moveMode=false;this.hidePlacebar();},
  hidePlacebar(){$('#placebar').classList.remove('show');},
  /* ---------- HUD ---------- */
- hudT:0,update(dt){if(!G)return;this.hudT-=dt;if(this.hudT<=0){this.hudT=.2;this.drawHUD();roomBadge();}if(this._d){this._d=false;this.drawHot();if(this.tab&&this.tab!='map'&&!this.st.drag&&!(this.tab=='settings'))this.renderPanel();}
+ hudT:0,update(dt){if(!G)return;this.hudT-=dt;if(this.hudT<=0){this.hudT=.2;this.drawHUD();roomBadge();tutBox();}if(this._d){this._d=false;this.drawHot();if(this.tab&&this.tab!='map'&&!this.st.drag&&!(this.tab=='settings'))this.renderPanel();}
   this.miniT=(this.miniT||0)-dt;if(this.miniT<=0){this.miniT=.4;this.drawMini();}},
  drawHUD(){const p=G.p,h=gHour(),w=curL().depth?'cave':pWeather();const bar=(ic,v,col,lbl,warn)=>`<div class="bar ${warn?'warn':''}">${img('ui:'+ic,16)}<div class="bt"><div style="width:${clamp(v,0,100)}%;background:${col}"></div></div><span>${lbl}</span></div>`;
   const tcol=p.tmp<25?'#5fb0ff':p.tmp>75?'#ff7040':'#7fe08a';

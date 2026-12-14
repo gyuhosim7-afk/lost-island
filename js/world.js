@@ -47,15 +47,16 @@ function genIsland(seed,variant){
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=L.i(x,y);if(L.o[i])continue;const t=L.t[i],rg=L.b[i],fd=n4.f(x*.11+3,y*.11+7,3),r=R();
   if(Math.abs(x-start.x)<4&&Math.abs(y-start.y)<4)continue;if(WATERY.has(t)||t==T.RUIN)continue;let k=null;
   if(t==T.ROCK){k=r<.09?'rock':r<.12?'bigrock':r<.15?'ore_iron':r<.18?'ore_coal':r<.19&&(rg==2||rg==3)?'ore_gold':r<.2&&rg==2?'fossil':r<.205&&rg==3?'ore_crystal':null;if(variant=='crystal'&&r>.9)k='ore_crystal';}
-  else if(rg==0){const tp=fd>.6?.22:.02;k=r<tp?'tree':r<tp+.02?'bush':r<tp+.032?'berrybush':r<tp+.09?'grass':r<tp+.14?'flower':r<tp+.152?'rock':r<tp+.162?'herb':r<tp+.166?'mushroom':r<tp+.1675*ex-.0005?'bigtree':null;}
+  else if(rg==0){const tp=fd>.6?.22:.02;k=r<tp?'tree':r<tp+.02?'bush':r<tp+.032?'berrybush':r<tp+.09?'grass':r<tp+.14?'flower':r<tp+.152?'rock':r<tp+.158?'pebble':r<tp+.162?'herb':r<tp+.166?'mushroom':r<tp+.1675*ex-.0005?'bigtree':null;}
   else if(rg==1){const tp=fd>.45?.2:.07;k=r<tp?'jungletree':r<tp+.006*ex?'bigtree':r<tp+.05?'bush':r<tp+.08?'herb':r<tp+.1?'flower':r<tp+.15?'grass':r<tp+.16?'mushroom':r<tp+.17?'berrybush':r<tp+.178?'rock':null;}
   else if(rg==2){k=r<.03?'cactus':r<.045?'rock':r<.049?'bigrock':r<.055+.004*ex?'fossil':r<.057?'ore_gold':r<.061?'deadtree':r<.066?'grass':null;}
   else if(rg==3){const tp=fd>.5?.1:.02;k=r<tp?'snowpine':r<tp+.02?'rock':r<tp+.03?'icecryst':r<tp+.034?'ore_iron':r<tp+.036?'ore_crystal':r<tp+.041?'bush':null;}
   else if(rg==4){k=r<.05?'deadtree':r<.13?'reed':r<.15?'mushroom':r<.17?'herb':r<.21?'grass':null;}
-  else if(rg==5){k=r<.025?'palm':r<.045?'shell':r<.053?'driftwood':r<.058?'rock':null;}
+  else if(rg==5){k=r<.025?'palm':r<.045?'shell':r<.053?'driftwood':r<.058?'rock':r<.066?'pebble':null;}
   if(k&&(OBJ[OID[k]].solid?free(x,y):true))L.o[i]=OID[k];}
  // 시작 지점 정리 + 난파선
  L.setObj(start.x+2,start.y,'wreck');L.setObj(start.x+1,start.y,'part');L.setObj(start.x+3,start.y,'part');
+ {const put=(k,n,r0,r1)=>{let c=0;for(let t=0;t<400&&c<n;t++){const a=R()*6.283,d=r0+R()*(r1-r0),x=Math.round(start.x+Math.cos(a)*d),y=Math.round(start.y+Math.sin(a)*d);if(x<2||y<2||x>=W-2||y>=H-2)continue;const tt=L.tile(x,y);if(L.o[L.i(x,y)]||[T.DEEP,T.WATER,T.POND].includes(tt))continue;L.setObj(x,y,k);c++;}};put('pebble',6,2,7);put('driftwood',3,2,8);put('bush',3,3,9);put('grass',5,2,8);}
  L.meta={start,ruins,caves,groves,temple:{x:tx,y:ty},variant,seed};return L;}
 function genCave(seed,idx,depth){
  const W=72,H=72,L=new Layer('c'+idx+'_'+depth,W,H),R=mulberry(seed+idx*1013+depth*77);L.depth=depth;L.dark=true;

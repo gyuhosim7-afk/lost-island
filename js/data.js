@@ -82,6 +82,8 @@ OB('wreck',{n:'난파선 잔해',act:'wreck',solid:1,spr:()=>'wreck'});
 OB('icecryst',{n:'얼음 결정',tool:'pick',tier:1,hits:2,drops:[['crystal',0,1,.3],['stone',0,1]],sp:{cat:'mineral',ch:.08},resp:600,solid:1,spr:()=>'icecryst'});
 OB('arch',{n:'유적 아치',solid:0,spr:()=>'arch'});
 OB('part',{n:'',solid:1,hidden:1});
+// 맨손으로 줍는 돌멩이 (초반 돌 공급원) — 저장 호환을 위해 항상 목록 맨 끝에 추가
+OB('pebble',{n:'돌멩이',tool:'hand',hits:1,drops:[['stone',1,2]],resp:260,flat:1,spr:v=>'pebble:'+(v%3)});
 /* ===================== 작물 ===================== */
 const CROPS={potato:{n:'감자',stages:[45,60,70],seasons:[0,2],yield:['potato',2,4],seed:['potato',0,1]},wheat:{n:'밀',stages:[40,50,60],seasons:[0,1,2],yield:['wheat',2,3],seed:['seed_wheat',1,2]},
  tomato:{n:'토마토',stages:[50,60,70],seasons:[1],yield:['tomato',2,4],seed:['seed_tomato',0,2]},corn:{n:'옥수수',stages:[60,70,80],seasons:[1,2],yield:['corn',1,3],seed:['seed_corn',0,2]},

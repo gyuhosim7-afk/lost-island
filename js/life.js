@@ -9,7 +9,7 @@ class Cre{constructor(c,x,y){const s=c.cre;Object.assign(this,{c,sp:s,x,y,hx:x,h
   this.dir=Math.abs(vx)>Math.abs(vy)?(vx<0?1:3):(vy<0?2:0);this.ft+=dt*(mul>1.2?10:6);this.f=Math.floor(this.ft)%2;return false;}
  update(dt){const p=G.p,d=Math.hypot(p.x-this.x,p.y-this.y);this.cd-=dt;this.aggro-=dt;this.flash-=dt;this.t-=dt;
   if(this.stun>0){this.stun-=dt;return;}
-  if(!p.dead&&!p.sleeping&&this.hostileNow(d)){this.st='chase';if(d>this.r+10)this.goTo(p.x,p.y,1.25,dt);else if(this.cd<=0){this.cd=1.3;hurt(this.sp.dmg,this);this.atk=.25;}if(this.sp.beh=='guard'&&Math.hypot(this.x-this.hx,this.y-this.hy)>10*TS){this.aggro=0;this.st='home';}return;}
+  if(!p.dead&&!p.sleeping&&this.hostileNow(d)){if(this.st!='chase'&&RT.time-(this.exT||-9)>8){this.exT=RT.time;const me=this;FXR.world('exclamation',this.x,this.y-this.sp.W,{},{follow:()=>RT.cre.includes(me)?{x:me.x,y:me.y-me.sp.W+2}:null});}this.st='chase';if(d>this.r+10)this.goTo(p.x,p.y,1.25,dt);else if(this.cd<=0){this.cd=1.3;hurt(this.sp.dmg,this);this.atk=.25;}if(this.sp.beh=='guard'&&Math.hypot(this.x-this.hx,this.y-this.hy)>10*TS){this.aggro=0;this.st='home';}return;}
   if(this.sp.beh=='shy'||this.sp.beh=='calm'&&this.hurtT>0){const fr=(p.anim=='run'?7:4.5)*TS;const pred=RT.cre.find(o=>o!==this&&o.sp.beh=='predator'&&o.lk==this.lk&&Math.hypot(o.x-this.x,o.y-this.y)<5*TS);
    const src=d<fr&&!p.sleeping?p:pred;if(src){this.st='flee';const a=Math.atan2(this.y-src.y,this.x-src.x);this.goTo(this.x+Math.cos(a)*40,this.y+Math.sin(a)*40,1.7,dt);return;}}
   if(this.sp.beh=='predator'){const prey=RT.cre.find(o=>o!==this&&o.lk==this.lk&&o.sp.beh=='shy'&&o.sp.W<=this.sp.W&&Math.hypot(o.x-this.x,o.y-this.y)<7*TS);
@@ -24,9 +24,9 @@ class Cre{constructor(c,x,y){const s=c.cre;Object.assign(this,{c,sp:s,x,y,hx:x,h
    if(this.next=='eat'){this.next=null;this.st='eat';this.t=2.5;return;}
    const r=5*TS;this.tx=this.hx+(Math.random()-.5)*r*2;this.ty=this.hy+(Math.random()-.5)*r*2;this.st='walk';this.t=5;}}
  damage(n){this.hp-=n;this.flash=.15;this.stun=.15;this.hurtT=4;const b=this.sp.beh;if(b!='shy'&&b!='calm'&&b!='curious')this.aggro=12;else{this.sp_=1;}
-  const a=Math.atan2(this.y-G.p.y,this.x-G.p.x);moveEnt(this,Math.cos(a)*8,Math.sin(a)*8,this.r,'cre');spawnParts(this.x,this.y-this.sp.W/2,'#ff5a5a',5);floatAt('-'+n,this.x,this.y-this.sp.W,'#ffd0a0');
+  const a=Math.atan2(this.y-G.p.y,this.x-G.p.x);moveEnt(this,Math.cos(a)*8,Math.sin(a)*8,this.r,'cre');spawnParts(this.x,this.y-this.sp.W/2,'#ff5a5a',3);FXR.world('hitSpark',this.x,this.y-this.sp.W/2,{flip:G.p.x>this.x});if(!FXR.world('damageNumber',this.x+3,this.y-this.sp.W*.7,{text:'-'+Math.round(n),palette:['#1a1205','#4a2c0b','#8c5a14','#d4902e','#ffc24a','#ffe08a','#fff4cc','#ffffff']}))floatAt('-'+n,this.x,this.y-this.sp.W,'#ffd0a0');
   if(this.hp<=0)this.die();else if(b=='shy'||b=='calm')this.st='flee';}
- die(){RT.cre.splice(RT.cre.indexOf(this),1);const a=this.sp.arch,k=this.sp.W/16;spawnParts(this.x,this.y-8,'#ffffff',10);
+ die(){RT.cre.splice(RT.cre.indexOf(this),1);const a=this.sp.arch,k=this.sp.W/16;FXR.world('poof',this.x,this.y-2);
   const dr=[];if(['quad','bird','turtle','snake'].includes(a))dr.push(['meat',1,Math.ceil(k*1.5)]);if(a=='quad')dr.push(['hide',1,Math.ceil(k)]);if(a=='bird')dr.push(['feather',1,3],['egg',0,1]);
   if(a=='quad'||a=='turtle')dr.push(['bone',0,Math.ceil(k)]);if(a=='crawl')dr.push(['meat',0,1]);if(a=='golem')dr.push(['stone',3,6],['brick',1,3],['crystal',0,2]);
   for(const[id,a1,b1]of dr){const n=rint(Math.random,a1,b1);if(n)INV.add(id,n);}
@@ -74,7 +74,7 @@ function useSel(){const p=G.p;if(p.act||p.sleeping||p.dead)return;const s=INV.se
  if(it.type=='weapon'){swing('attack');return;}
  if(it.id=='bottle'){const tg=findTarget();if(WATERY.has(tg.tile)){if(tg.tile==T.POND){INV.remove('bottle',1);INV.add('water_raw',1);sfx('water');}else UI.toast('바닷물은 마실 수 없다. 연못이나 호수를 찾자.','warn');}else UI.toast('물가를 바라보고 사용하세요.');return;}
  if(it.use=='bag'){if(p.bag){UI.toast('이미 가방을 사용했습니다.');return;}p.bag=true;p.cap=36;INV.remove('backpack',1);UI.toast('인벤토리가 36칸으로 늘었다!','ok');return;}
- if(it.id=='rot'){const tg=findTarget(),f=G.farms[tg.tx+','+tg.ty];if(f&&f.c&&f.st<3){f.st++;f.t=0;INV.remove('rot',1);floatText('거름!','#a8e060');sfx('pick');UI.dirty();return;}if(f){UI.toast('작물이 자라는 중인 밭에 뿌려야 합니다.');return;}eat('rot');return;}
+ if(it.id=='rot'){const tg=findTarget(),f=G.farms[tg.tx+','+tg.ty];if(f&&f.c&&f.st<3){f.st++;f.t=0;INV.remove('rot',1);floatText('거름!','#a8e060');FXR.world('healingBloom',tg.tx*TS+8,tg.ty*TS+15);sfx('pick');UI.dirty();return;}if(f){UI.toast('작물이 자라는 중인 밭에 뿌려야 합니다.');return;}eat('rot');return;}
  if(it.crop){const tg=findTarget();const f=G.farms[tg.tx+','+tg.ty];if(f){plantFarm(tg.tx,tg.ty,it.id);return;}if(it.food){eat(it.id);return;}UI.toast('농장 칸을 바라보고 사용하세요.');return;}
  if(it.food){eat(it.id);return;}
  swing('gather');}
@@ -112,8 +112,8 @@ function doAct(tx,ty,d){const L=curL(),i=L.i(tx,ty);
   case'cave':{const idx=surf().meta.caves.findIndex(c=>c.x==tx&&c.y==ty);enterLayer('c'+idx+'_1',null,{from:{x:tx,y:ty+1}});break;}
   case'up':{if(L.depth==1){const idx=+L.key.slice(1).split('_')[0],c=surf().meta.caves[idx];enterLayer('s',{x:c.x,y:c.y+1});}else{const[a]=L.key.slice(1).split('_');const up=G.layers['c'+a+'_'+(L.depth-1)];enterLayer(up.key,{x:up.meta.down.x,y:up.meta.down.y+1});}break;}
   case'down':{const[a]=L.key.slice(1).split('_');enterLayer('c'+a+'_'+(L.depth+1));break;}
-  case'chest':{const ri=surf().meta.ruins.findIndex(r=>r.x==tx&&r.y==ty);L.o[i]=OID.chest_open;sfx('chest');
-   if(ri>=0&&G.lk=='s'){G.flags.keys=(G.flags.keys||0)+1;INV.add('key_ruin',1);const tab=['c_tablet_1','c_tablet_2','c_tablet_3','c_guardian_eye'][ri];if(tab)INV.add(tab,1);UI.toast('고대 상자에서 유적 열쇠를 찾았다!','big');}
+  case'chest':{const ri=surf().meta.ruins.findIndex(r=>r.x==tx&&r.y==ty);L.o[i]=OID.chest_open;sfx('chest');FXR.world('chestOpen',tx*TS+8,ty*TS+15,{coins:8});
+   if(ri>=0&&G.lk=='s'){G.flags.keys=(G.flags.keys||0)+1;INV.add('key_ruin',1);FXR.world('keyGlint',G.p.x,G.p.y-24,{},{life:2.6,follow:()=>({x:G.p.x,y:G.p.y-26})});const tab=['c_tablet_1','c_tablet_2','c_tablet_3','c_guardian_eye'][ri];if(tab)INV.add(tab,1);UI.toast('고대 상자에서 유적 열쇠를 찾았다!','big');}
    const c=rollColl(c=>c.cat=='artifact'&&c.src=='ruin'&&!c.id.startsWith('c_tablet'),{reg:7},false)||rollColl(c=>c.cat=='artifact'&&c.rar<=2,{reg:7},true);if(c)INV.add(c.id,1);if(Math.random()<.5)INV.add('c_ancient_seed',1);INV.add('gold',rint(Math.random,1,3));break;}
   case'crate':{L.o[i]=0;sfx('chest');const pool=[['rope',2,4],['bandage',1,2],['water_clean',1,2],['iron',1,3],['glass',1,2],['seed_corn',1,3],['seed_tomato',1,3],['cooked_meat',1,2],['coal',2,5],['plank',3,6]];
    for(let k=0;k<3;k++){const[id,a,b]=rpick(Math.random,pool);INV.add(id,rint(Math.random,a,b));}if(Math.random()<.35){const c=rollColl(c=>c.src=='crate',{anyReg:true},true);if(c)INV.add(c.id,1);}G.markers=G.markers.filter(m=>!(m.x==tx&&m.y==ty));break;}
@@ -153,14 +153,14 @@ function updObserve(dt){const o=RT.obs;if(!o)return;const c=o.c;if(!RT.cre.inclu
 function castRod(it){const[dx,dy]=DV[G.p.dir],L=curL(),[px,py]=pTile();let found=null;const range=4+it.tool.tier*2;
  for(let k=1;k<=range;k++){const tx=px+dx*k,ty=py+dy*k,t=L.tile(tx,ty);if(WATERY.has(t))found=[tx,ty,t];else if(found)break;}
  if(!found){UI.toast('물을 바라보고 낚싯대를 던지세요.');return;}const w=pWeather();
- RT.fish={st:'wait',t:2+Math.random()*4*(['rain','storm'].includes(w)?.6:1),tx:found[0],ty:found[1],deep:found[2]==T.DEEP,water:found[2]==T.POND?'pond':'sea'};G.p.anim='tool';G.p.af=2;sfx('cast');}
+ RT.fish={st:'wait',t:2+Math.random()*4*(['rain','storm'].includes(w)?.6:1),tx:found[0],ty:found[1],deep:found[2]==T.DEEP,water:found[2]==T.POND?'pond':'sea'};{const f=RT.fish;FXR.world('ripples',f.tx*TS+8,f.ty*TS+10,{},{under:1,a:.8,follow:()=>RT.fish===f?{x:f.tx*TS+8,y:f.ty*TS+10}:null});}G.p.anim='tool';G.p.af=2;sfx('cast');}
 function updFish(dt){const f=RT.fish;if(!f)return;f.t-=dt;if(f.st=='wait'&&f.t<=0){f.st='bite';f.t=1.1;sfx('bite');}else if(f.st=='bite'&&f.t<=0){RT.fish=null;UI.toast('놓쳤다! 느낌표가 뜨면 바로 당기세요.');}}
 function catchFish(){const f=RT.fish;RT.fish=null;const ctx={reg:f.water=='sea'?5:playerReg(),deep:f.deep,water:f.water,depth:curL().depth};
  let c=rollColl(c=>(c.cat=='fish'||c.src=='fish'),ctx);if(f.water=='pond'&&!c)c=rollColl(c=>c.cat=='fish'&&c.cond.includes('pond')&&c.rar==0,{...ctx,anyReg:true},true);
- G.p.anim='tool';G.p.af=0;if(!c||Math.random()<.08){INV.add('wood',1);UI.toast('나뭇가지가 걸렸다...');return;}INV.add(c.id,1);spawnParts(f.tx*TS+8,f.ty*TS+8,'#a8e0ff',10);sfx('pick');}
+ G.p.anim='tool';G.p.af=0;if(!c||Math.random()<.08){INV.add('wood',1);UI.toast('나뭇가지가 걸렸다...');return;}INV.add(c.id,1);FXR.world('splash',f.tx*TS+8,f.ty*TS+10);sfx('pick');}
 /* ===== 층 이동 ===== */
 function enterLayer(key,pos,o={}){if(!G.layers[key]){const[a,b]=key.slice(1).split('_').map(Number);G.layers[key]=genCave(G.seed,a,b);}
- const L=G.layers[key];G.lk=key;const s=pos||L.meta.start;G.p.x=s.x*TS+8;G.p.y=s.y*TS+15;RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;RT.fade=1;sfx('door');
+ const L=G.layers[key];G.lk=key;const s=pos||L.meta.start;G.p.x=s.x*TS+8;G.p.y=s.y*TS+15;RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;AMB.reset();FXR.full('diamondWipe',{palette:['#0e0c10','#1e1a22','#2e2834','#463e4c','#625868','#8a8090','#b8aec0','#ffffff']},.95);sfx('door');
  UI.toast(L.depth?`지하 동굴 ${L.depth}층`:'지상으로 나왔다');}
 /* ===== 신전 / 엔딩 ===== */
 function templeAct(){if(G.flags.ending){UI.story(ENDING_STORY,'다시 읽기');return;}
@@ -237,11 +237,11 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
  if(RT.drops)RT.drops=RT.drops.filter(d=>{if(d.lk!=G.lk)return true;if(Math.hypot(d.x-p.x,d.y-p.y)<14&&RT.time-d.t>1.5){const left=INV.add(d.id,d.n,true,d.f);if(left<d.n){d.n=left;}return d.n>0&&left>0;}return true;});
  RT.fade=Math.max(0,RT.fade-dt*1.5);RT.shakeScreen=Math.max(0,(RT.shakeScreen||0)-dt);
  acc1+=dt;acc2+=dt;acc4+=dt;
- if(acc1>=.25){acc1=0;const L=curL(),[tx,ty]=pTile();revealArea(L,tx,ty,L.depth?6:9);G.visited[playerReg()]=1;}
+ if(acc1>=.25){acc1=0;tutTick();const L=curL(),[tx,ty]=pTile();revealArea(L,tx,ty,L.depth?6:9);G.visited[playerReg()]=1;}
  if(acc2>=1){acc2=0;for(const k in G.layers){const L=G.layers[k];L.resp=L.resp.filter(r=>{if(G.time<r.t)return true;const cur=L.o[r.i];if(cur&&cur!=OID.stump&&cur!=OID.berrybush_e)return false;if(k=='s'&&RT.bmap&&RT.bmap[r.i])return false;L.o[r.i]=r.o;return false;});}eventTick();}
  boltTick(dt);
  if(acc4>=2){acc4=0;raidTick();raidCheck();questTick();G.markers=G.markers.filter(m=>m.until>G.time);}
- FXR.update(dt);}
+ AMB.update(dt);graveBeams();}
 
 /* ===== 생존 압박: 유품 가방 · 밤 습격 · 낙뢰 · 하드코어 ===== */
 /* 습격대: 기지 단계가 오를수록 강한 무리 (진척도 기반 확장) */

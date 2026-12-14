@@ -1,13 +1,13 @@
 'use strict';
 /* ===== 시작 / 게임 루프 / 입력 ===== */
 function startNew(seed){const variant=pickVariant(seed);G=newState(seed,variant);const L=genIsland(seed,variant);G.layers.s=L;const s=L.meta.start;G.p.x=s.x*TS+8;G.p.y=s.y*TS+15;G.p.dir=2;
- for(const[k,n]of[['berry',4],['bottle',2],['water_clean',2],['fiber',3]])INV.add(k,n,true);rollWeather();G.weather.k='clear';beginGame();
+ for(const[k,n]of[['berry',4],['bottle',2],['water_clean',2],['fiber',3]])INV.add(k,n,true);rollWeather();G.weather.k='clear';tutStart();beginGame();
  UI.story(['폭풍우가 지나간 아침, 당신은 낯선 해변에서 눈을 떴다.','배는 부서졌고, 손에 남은 것은 몇 개의 열매와 빈 병뿐.','섬 한가운데서 이상한 빛이 맥동하고 있다.','살아남아, 이 섬의 비밀을 밝혀내자.'],'시작하기');
  if(variant)setTimeout(()=>UI.toast(`희귀한 섬 발견: ${VARIANTS[variant].n} — ${VARIANTS[variant].d}`,'big'),1500);}
 function beginGame(){$('#title').classList.remove('show');$('#game-ui').classList.add('show');rebuildBmap();RT.cre=[];RT.bugs=[];RT.nodes=[];UI.dirty();UI.drawHUD();resize();
  setInterval(()=>saveGame(false),30000);}
 let last=performance.now(),fpsA=0,fpsN=0,FPS=60;
-function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);netTick(dt);}catch(e){console.error(e);}}render();perfTick((t-last0)/1000);
+function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);netTick(dt);}catch(e){console.error(e);}}UPD.tick(dt);render();perfTick((t-last0)/1000);
  if(G){CX.setTransform(1,0,0,1,0,0);drawFloats();}fpsA+=dt;fpsN++;if(fpsA>1){FPS=Math.round(fpsN/fpsA);fpsA=0;fpsN=0;}requestAnimationFrame(loop);}
 function drawFloats(){CX.font='bold 13px "Galmuri11",monospace';CX.textAlign='center';for(const f of RT.floats){const x=(f.x-RT.cam.x)*SCALE,y=(f.y-RT.cam.y)*SCALE-f.t*10;CX.globalAlpha=1-f.t/1.3;CX.lineWidth=3;CX.strokeStyle='#000';CX.strokeText(f.s,x,y);CX.fillStyle=f.col;CX.fillText(f.s,x,y);}CX.globalAlpha=1;CX.textAlign='left';}
 /* 입력 */
@@ -42,7 +42,7 @@ async function boot(){CV=$('#game');CX=CV.getContext('2d');VOL=+(localStorage.ge
  $('#btn-new').onclick=()=>{initAudio();const v=$('#seed').value.trim()||String(Math.random());const seed=/^\d+$/.test(v)?+v:strSeed(v);if(sv&&!confirm('기존 저장을 덮어쓰고 새 게임을 시작할까요?'))return;startNew(seed);G.hard=!!($('#hard')&&$('#hard').checked);if(G.hard)UI.toast('하드코어 모드: 죽으면 저장이 지워집니다.','warn');saveGame(false);};
  $('#btn-rand').onclick=()=>{$('#seed').value=Math.floor(Math.random()*999999);};
  cont.onclick=()=>{initAudio();if(!sv)return;G=restore(sv);beginGame();UI.toast(`${gDay()+1}일차, 다시 섬으로.`,'ok');};
- onlineUI();drawTitleBg();requestAnimationFrame(loop);
+ onlineUI();drawTitleBg();requestAnimationFrame(loop);updRejoin();
  if(qs.has('autostart')){startNew(+$('#seed').value);}}
 function drawTitleBg(){const c=$('#titlebg'),g=c.getContext('2d');c.width=320;c.height=180;g.imageSmoothingEnabled=false;
  for(let y=0;y<12;y++)for(let x=0;x<20;x++){const d=Math.hypot(x-10,(y-7)*1.6);const t=d<5?'grass':d<6.5?'sand':'water';g.drawImage(SPR.get('tile:'+t+':'+((x*7+y*3)%3)+(t=='grass'?':summer':'')),x*16,y*16);}
