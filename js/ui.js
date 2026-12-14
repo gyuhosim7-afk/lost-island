@@ -107,7 +107,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
    <div class="rbtn"><button data-act="craft" data-v="${r.id}" ${ok?'':'disabled'}>제작</button><button data-act="craft" data-v="${r.id}" data-n="5" ${ok?'':'disabled'}>×5</button></div></div>`;}
   return h+'</div>';},
  /* ---------- 탭: 건축 ---------- */
- P_build(){const cats=['기본','시설','고급','가구','장식'];const bs=baseStage();let h=`<p class="dim">기지 단계: <b>${['야영지','정착지','마을','고대 기지'][bs]}</b> (${bs}/3) — 시설을 지을수록 단계가 오르고 새로운 연구가 열립니다.</p>
+ P_build(){const cats=['기본','시설','고급','가구','장식'];const bs=baseStage();let h=`<p class="dim">기지 단계: <b>${['표류자','야영지','정착지','마을','개척 기지','고대 기지'][bs]}</b> (${bs}/5) — 시설을 지을수록 단계가 오르고 새로운 연구가 열립니다.</p>
   <div class="chips">${cats.map(c=>`<button data-act="bcat" data-v="${c}" class="${this.st.buildCat==c?'on':''}">${c}</button>`).join('')}<span class="sp"></span><button data-act="move">↔ 이동</button><button data-act="demolish">⛏ 철거</button></div><div class="list">`;
   for(const id in BLD){const d=BLD[id];if(d.cat!=this.st.buildCat)continue;const un=!d.req||!d.req.tech||G.techs[d.req.tech];const has=INV.has(d.cost);const cnt=G.blds.filter(b=>b.t==id).length;
    const ic=d.house?'bld:house:0':d.floor&&id!='rug'?'bld:'+id:id=='fence'?'bld:fence:10':'bld:'+id+':0:0';
@@ -119,7 +119,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   let h=`<div class="dexhead"><div class="prog"><div style="width:${n/DEXN*100}%"></div><span>도감 완성도 ${n} / ${DEXN} (${(n/DEXN*100).toFixed(1)}%)</span></div></div>
   <div class="chips">${cats.map(c=>{const l=COLLS.filter(x=>c=='all'||x.cat==c),k=l.filter(x=>G.dex[x.id]).length;return`<button data-act="dcat" data-v="${c}" class="${this.st.dexCat==c?'on':''}">${c=='all'?'전체':CATS[c]} <small>${k}/${l.length}</small></button>`;}).join('')}</div>
   <div class="chips">${[-1,...REG.keys()].map(i=>`<button data-act="dreg" data-v="${i}" class="${this.st.dexReg==i?'on':''}">${i<0?'모든 지역':REG[i].n}</button>`).join('')}</div>`;
-  if(this.st.dexReg>=0){const i=this.st.dexReg,l=regionDex(i),k=l.filter(c=>G.dex[c.id]).length,st=G.claimed[i];h+=`<div class="regrew">${REG[i].n} 지역 도감 ${k}/${l.length} — 보상: 연구 +${REGREW[i].rp}, ${Object.entries(REGREW[i].items).map(([a,b])=>ITEMS[a].name+'×'+b).join(', ')} ${st=='ready'?`<button data-act="claim" data-v="${i}">보상 받기</button>`:st=='done'?'<span class="ok">수령 완료</span>':''}</div>`;}
+  if(this.st.dexReg>=0){const i=this.st.dexReg,l=regionDex(i),k=l.filter(c=>G.dex[c.id]).length,st=G.claimed[i];h+=`<div class="regrew">${REG[i].n} 지역 도감 ${k}/${l.length} (70% 달성 시 보상) — 보상: 연구 +${REGREW[i].rp}, ${Object.entries(REGREW[i].items).map(([a,b])=>ITEMS[a].name+'×'+b).join(', ')} ${st=='ready'?`<button data-act="claim" data-v="${i}">보상 받기</button>`:st=='done'?'<span class="ok">수령 완료</span>':''}</div>`;}
   h+='<div class="dexgrid scroll2">';for(const c of COLLS){if(this.st.dexCat!='all'&&c.cat!=this.st.dexCat)continue;if(this.st.dexReg>=0&&!c.regs.includes(this.st.dexReg))continue;const got=G.dex[c.id];
    h+=`<div class="dcell ${got?'got':''}" data-act="dsel" data-v="${c.id}" style="--rc:${RARC[c.rar]}" title="${got?esc(c.n):'???'}"><span class="no">${String(c.idx+1).padStart(3,'0')}</span>${img(c.cre?'cre:'+c.id+':0:0':'coll:'+c.id,36,!got)}<span class="nm">${got?esc(c.n):'???'}</span></div>`;}
   return h+'</div>';},

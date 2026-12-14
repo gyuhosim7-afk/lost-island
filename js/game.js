@@ -3,7 +3,7 @@
 const TS=16,DAY=360,SEASON_DAYS=5;
 let G=null;            // 저장되는 상태
 const RT={cre:[],bugs:[],nodes:[],parts:[],floats:[],fish:null,place:null,demolish:false,moveMode:false,obs:null,keys:{},cam:{x:0,y:0},shake:new Map(),fade:0,time:0,mouse:{x:0,y:0,wx:0,wy:0,in:false},lastQuestChk:0,bmap:null,sleepT:0};
-const RW=[100,45,18,7,2.6,.8,.25];
+const RW=[100,48,22,10.5,5,2,.8];
 function newState(seed,variant){
  return{v:1,seed,variant,layers:{},lk:'s',time:DAY*.31,
   p:{x:0,y:0,dir:0,anim:'idle',af:0,hp:100,hun:85,thi:85,tmp:50,fat:10,inv:Array(36).fill(null),cap:24,sel:0,bag:false,spawn:null,sick:0},
@@ -66,9 +66,9 @@ const INV={
  add(id,n=1,quiet){const it=ITEMS[id];if(!it){console.warn('item?',id);return n;}const inv=G.p.inv,cap=G.p.cap;let left=n;
   for(let i=0;i<cap&&left>0;i++){const s=inv[i];if(s&&s.id==id&&s.n<it.stack){const k=Math.min(left,it.stack-s.n);s.n+=k;left-=k;}}
   for(let i=0;i<cap&&left>0;i++){if(!inv[i]){const k=Math.min(left,it.stack);inv[i]={id,n:k};left-=k;}}
-  if(!quiet&&n-left>0){floatText(`+${n-left} ${it.name}`,'#fff');if(it.coll)discover(id);}
+  if(!quiet&&n-left>0)floatText(`+${n-left} ${it.name}`,'#fff');if(it.coll&&(n-left>0||!quiet))discover(id);
   if(left>0){dropItem(id,left);if(!quiet)UI.toast('인벤토리가 가득 찼습니다. 바닥에 떨어뜨렸습니다.','warn');}
-  if(id=='key_ruin')G.flags.keys=(G.flags.keys||0)+n;UI.dirty();return left;},
+  UI.dirty();return left;},
  remove(id,n=1){const inv=G.p.inv;for(let i=inv.length-1;i>=0&&n>0;i--){const s=inv[i];if(s&&s.id==id){const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)inv[i]=null;}}UI.dirty();return n==0;},
  removeTag(tag,n){const list=G.p.inv.map((s,i)=>[s,i]).filter(([s])=>s&&(ITEMS[s.id].tags||[]).includes(tag)).sort((a,b)=>(COLL_BY_ID[a[0].id]?COLL_BY_ID[a[0].id].rar:0)-(COLL_BY_ID[b[0].id]?COLL_BY_ID[b[0].id].rar:0));
   for(const[s,i]of list){if(n<=0)break;const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)G.p.inv[i]=null;}UI.dirty();},
@@ -100,7 +100,7 @@ function discover(id,where){const c=COLL_BY_ID[id];if(!c)return;let d=G.dex[id];
  d.cnt++;UI.dirty();}
 function rarRamp(r){const c=RARC[r];return[mixc('#06040c',c,.12),mixc('#06040c',c,.3),mixc('#06040c',c,.5),mixc('#06040c',c,.72),c,mixc(c,'#ffffff',.35),mixc(c,'#ffffff',.65),'#ffffff'];}
 function regionDex(ri){return COLLS.filter(c=>c.regs[0]==ri);}
-function checkRegionDex(){REG.forEach((r,i)=>{if(G.claimed[i]=='ready'||G.claimed[i]=='done')return;const l=regionDex(i);if(l.length&&l.every(c=>G.dex[c.id])){G.claimed[i]='ready';UI.toast(`${r.n} 도감 완성! 연구 메뉴에서 보상을 받으세요.`,'big');FXR.screen('confetti',{});}});}
+function checkRegionDex(){REG.forEach((r,i)=>{if(G.claimed[i]=='ready'||G.claimed[i]=='done')return;const l=regionDex(i);if(l.length&&l.filter(c=>G.dex[c.id]).length>=Math.ceil(l.length*.7)){G.claimed[i]='ready';UI.toast(`${r.n} 도감 70% 달성! 도감 메뉴에서 지역을 골라 보상을 받으세요.`,"big");FXR.screen('confetti',{});}});}
 const REGREW=[{rp:300,items:{gear:6}},{rp:300,items:{c_ancient_seed:2}},{rp:300,items:{gold:6}},{rp:300,items:{lantern:1,crystal:8}},{rp:300,items:{c_ancient_seed:1,herb_tea:5}},{rp:300,items:{c_sea_pearl:3}},{rp:500,items:{c_void_crystal:2}},{rp:500,items:{key_ruin:1}}];
 function claimRegion(i){if(G.claimed[i]!='ready')return;G.claimed[i]='done';const r=REGREW[i];gainRP(r.rp);for(const k in r.items)INV.add(k,r.items[k]);UI.toast(`${REG[i].n} 도감 보상 획득!`,'big');}
 /* ---------- 건축 ---------- */

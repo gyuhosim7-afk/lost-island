@@ -112,7 +112,7 @@ function doAct(tx,ty,d){const L=curL(),i=L.i(tx,ty);
   case'up':{if(L.depth==1){const idx=+L.key.slice(1).split('_')[0],c=surf().meta.caves[idx];enterLayer('s',{x:c.x,y:c.y+1});}else{const[a]=L.key.slice(1).split('_');const up=G.layers['c'+a+'_'+(L.depth-1)];enterLayer(up.key,{x:up.meta.down.x,y:up.meta.down.y+1});}break;}
   case'down':{const[a]=L.key.slice(1).split('_');enterLayer('c'+a+'_'+(L.depth+1));break;}
   case'chest':{const ri=surf().meta.ruins.findIndex(r=>r.x==tx&&r.y==ty);L.o[i]=OID.chest_open;sfx('chest');
-   if(ri>=0&&G.lk=='s'){INV.add('key_ruin',1);const tab=['c_tablet_1','c_tablet_2','c_tablet_3','c_guardian_eye'][ri];if(tab)INV.add(tab,1);UI.toast('고대 상자에서 유적 열쇠를 찾았다!','big');}
+   if(ri>=0&&G.lk=='s'){G.flags.keys=(G.flags.keys||0)+1;INV.add('key_ruin',1);const tab=['c_tablet_1','c_tablet_2','c_tablet_3','c_guardian_eye'][ri];if(tab)INV.add(tab,1);UI.toast('고대 상자에서 유적 열쇠를 찾았다!','big');}
    const c=rollColl(c=>c.cat=='artifact'&&c.src=='ruin'&&!c.id.startsWith('c_tablet'),{reg:7},false)||rollColl(c=>c.cat=='artifact'&&c.rar<=2,{reg:7},true);if(c)INV.add(c.id,1);if(Math.random()<.5)INV.add('c_ancient_seed',1);INV.add('gold',rint(Math.random,1,3));break;}
   case'crate':{L.o[i]=0;sfx('chest');const pool=[['rope',2,4],['bandage',1,2],['water_clean',1,2],['iron',1,3],['glass',1,2],['seed_corn',1,3],['seed_tomato',1,3],['cooked_meat',1,2],['coal',2,5],['plank',3,6]];
    for(let k=0;k<3;k++){const[id,a,b]=rpick(Math.random,pool);INV.add(id,rint(Math.random,a,b));}if(Math.random()<.35){const c=rollColl(c=>c.src=='crate',{anyReg:true},true);if(c)INV.add(c.id,1);}G.markers=G.markers.filter(m=>!(m.x==tx&&m.y==ty));break;}

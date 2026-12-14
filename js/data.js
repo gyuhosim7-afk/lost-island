@@ -100,8 +100,8 @@ const TECHS=[
  {id:'power',n:'동력학',cost:100,lvl:4,needs:'lab',d:'발전기와 광물 가공기.'},
  {id:'auto',n:'자동화',cost:130,lvl:5,needs:'lab',d:'자동 수확기: 주변 농장을 자동으로 수확한다(전력 필요).'},
  {id:'crystal',n:'수정 가공',cost:150,lvl:5,needs:'lab',d:'수정 곡괭이 (공허 광맥 채굴 가능).'},
- {id:'adv',n:'고대 공학',cost:300,lvl:6,needs:'lab',disc:'c_void_crystal',d:'고급 연구 시설. 공허 수정이 필요하다.'},
- {id:'origin',n:'기원 해독',cost:500,lvl:8,needs:'advlab',d:'고대 석판의 문자를 해독한다. 중앙 신전의 봉인을 풀 단서.'},
+ {id:'adv',n:'고대 공학',cost:250,lvl:6,needs:'lab',disc:'c_void_crystal',d:'고급 연구 시설. 공허 수정이 필요하다.'},
+ {id:'origin',n:'기원 해독',cost:400,lvl:8,needs:'advlab',d:'고대 석판의 문자를 해독한다. 중앙 신전의 봉인을 풀 단서.'},
 ];
 /* ===================== 제작법 ===================== */
 // st: null(손) workbench campfire forge processor lab / req: {tech, disc}
