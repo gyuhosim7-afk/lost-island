@@ -51,16 +51,23 @@ SPR.reg('rosebush',(v,f)=>{v=+v;f=+f;const sw=[0,1,0,-1][f];return mkN(22,22,g=>
 /* --- 궤도 파편 (전설 장신구) --- */
 SPR.reg('shard',col=>{col='#'+col;return mkN(4,6,g=>{Tri(g,sh(col,.7),4,0,0,6,8,6);Tri(g,col,4,0,1,6,4,11);Tri(g,sh(col,1.35),4,0,4,11,7,6);Tri(g,sh(col,.55),1,6,7,6,4,11);Pp(g,'#ffffff',4,2);});});
 /* ===== 실행부 ===== */
-const VLT={arcs:[],teles:[],leaves:[],
+const DUSTC={3:['#fff4d8','#c0965c'],4:['#9ac060','#6a8a40'],5:['#7aa050','#4a6a30'],6:['#e0b878','#b88a50'],7:['#ffffff','#c8d8e8'],8:['#7a8a5a','#55603a'],9:['#a8a8a0','#7a7a72'],11:['#8a7a6a','#5a4e44'],14:['#c8b088','#9a8460'],15:['#a8805a','#7a5a3a'],16:['#e0f0ff','#a8c8e0']};
+const VLT={arcs:[],teles:[],leaves:[],dust:[],_pf:-1,
+ dustTick(dt){const p=G.p;if((p.anim=='walk'||p.anim=='run')&&!p.sleeping){const f=Math.floor(p.af)%4;if(f!=this._pf&&(f==0||f==2)){const L=curL(),[tx,ty]=pTile(),c=DUSTC[L.tile(tx,ty)];
+   if(c){const n=p.anim=='run'?4:2,bx=[0,1,0,-1][p.dir],by=[-1,0,1,0][p.dir];for(let k=0;k<n;k++)this.dust.push({x:p.x+(f?3:-3)+(Math.random()-.5)*3,y:p.y-1+Math.random()*1.5,vx:-bx*(6+Math.random()*8)+(Math.random()-.5)*8,vy:-by*4-2-Math.random()*4,t:0,life:.35+Math.random()*.25,s:p.anim=='run'?3:2.5,c});}}
+   this._pf=f;}else this._pf=-1;
+  if(this.dust.length>40)this.dust.splice(0,this.dust.length-40);this.dust=this.dust.filter(d=>{d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.9;d.vy*=.9;return d.t<d.life;});},
+ drawDust(){for(const d of this.dust){const k=1-d.t/d.life,s=Math.max(.5,Math.round(d.s*k*2)/2),x=Math.round(d.x*2)/2,y=Math.round(d.y*2)/2;
+   CX.fillStyle=d.c[1];CX.fillRect(x,y+.5,s,s*.5);CX.fillStyle=d.c[0];CX.fillRect(x,y,s,s*.5);}},
  toolCol(it){if(!it)return'f4ead8';const id=it.id;return id.includes('crys')?'8ff4ff':id.includes('obsid')||id.includes('fire')?'ff9a40':id.includes('gold')?'ffd860':id.includes('iron')||id.includes('steel')?'e8f0ff':id.includes('bone')?'f0e6c8':'d6cfc2';},
  swing(an){if(an=='gather')return;const p=G.p,s=INV.sel(),it=s&&ITEMS[s.id];this.arcs.push({t:0,dur:an=='attack'?.3:.34,dir:p.dir,col:this.toolCol(it),lk:G.lk});},
  tele(cre,dur){const r=Math.max(7,Math.round(cre.r+8));this.teles.push({cre,x:G.p.x,y:G.p.y,r,t:0,dur,lk:G.lk});},
- update(dt){this.arcs=this.arcs.filter(a=>(a.t+=dt)<a.dur);this.teles=this.teles.filter(t=>(t.t+=dt)<t.dur+.12&&RT.cre.includes(t.cre)&&!t.cre.dead);
+ update(dt){if(!LOWQ)this.dustTick(dt);this.arcs=this.arcs.filter(a=>(a.t+=dt)<a.dur);this.teles=this.teles.filter(t=>(t.t+=dt)<t.dur+.12&&RT.cre.includes(t.cre)&&!t.cre.dead);
   // 고대수 빛잎
   if(G.lk=='s'&&!LOWQ&&Math.random()<dt*6){const L=curL(),[px,py]=pTile();for(let k=0;k<3;k++){const tx=px+((Math.random()*24)|0)-12,ty=py+((Math.random()*16)|0)-8;if(OBJ[L.obj(tx,ty)]?.key=='ancienttree'){this.leaves.push({x:tx*TS+8+(Math.random()-.5)*60,y:ty*TS-70+Math.random()*30,vx:(Math.random()-.5)*6,vy:6+Math.random()*5,t:0,life:5+Math.random()*3,ph:Math.random()*6});break;}}}
   if(this.leaves.length>36)this.leaves.splice(0,this.leaves.length-36);this.leaves=this.leaves.filter(l=>{l.t+=dt;l.x+=(l.vx+Math.sin(l.t*1.6+l.ph)*7)*dt;l.y+=l.vy*dt;return l.t<l.life;});},
  /* 지면 레이어: 연잎, 위험 원 */
- drawGround(L,tx0,tx1,ty0,ty1){if(!L.depth&&G.lk=='s')for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){if(L.tile(tx,ty)!=T.POND)continue;const h=hash2(tx,ty,57);if(h>.3)continue;
+ drawGround(L,tx0,tx1,ty0,ty1){this.drawDust();if(!L.depth&&G.lk=='s')for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){if(L.tile(tx,ty)!=T.POND)continue;const h=hash2(tx,ty,57);if(h>.3)continue;
    const v=(h*100|0)%6,bob=Math.round(Math.sin(RT.time*1.3+h*20)*1)/2;CX.drawImage(SPR.get('lily:'+v),tx*TS+(v&1?0:1),ty*TS+2+bob);}
   for(const t of this.teles){if(t.lk!=G.lk)continue;const k=Math.min(1,t.t/t.dur),ring=SPR.get('tele:'+t.r),disc=SPR.get('teledisc:'+t.r);
    const pulse=.75+.25*Math.sin(t.t*30);CX.globalAlpha=pulse;CX.drawImage(ring,Math.round(t.x-ring.width/2),Math.round(t.y-ring.height/2));

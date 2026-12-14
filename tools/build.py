@@ -35,11 +35,11 @@ hurt=[scale(C['hurt'][0],F),scale(C['hurt'][1],F)]
 slp=scale(C['other'][2],F*.95)
 ANIMS=[('idle',2),('walk',4),('run',4),('gather',4),('attack',4),('hit',2),('tool',4),('sleep',2)]
 base={0:0,1:1,2:2,3:1}
-idleD={0:idle[0],1:idle[1],2:idle[2],3:idle[3][:,::-1]}
+idleD={0:idle[0],1:idle[3][:,::-1],2:idle[2],3:idle[1]}
 sheet=np.zeros((56*len(ANIMS)*4,48*4,4),np.uint8)
 for a,(an,n) in enumerate(ANIMS):
   for d in range(4):
-    mir=d==3;b=base[d]
+    mir=d==1;b=base[d]
     for f in range(n):
       if an=='idle':fr=place(idleD[d],mirror=mir,dy=f)
       elif an=='walk':fr=place(walk[b][f],mirror=mir)
@@ -49,6 +49,15 @@ for a,(an,n) in enumerate(ANIMS):
       elif an=='hit':fr=place(hurt[0] if d==0 else hurt[1] if d in(1,3) else idleD[2],mirror=mir)
       else:fr=place(slp,dy=-2+f) if True else None
       sheet[(a*4+d)*56:(a*4+d+1)*56,f*48:(f+1)*48]=fr
+    # 줄 단위 보정: 머리 정렬(떨림 없음)은 유지하고, 줄 평균 몸 중심을 24로
+    row=sheet[(a*4+d)*56:(a*4+d+1)*56,:n*48];cs=[]
+    for f in range(n):
+      xs=np.where(row[:,f*48:(f+1)*48,3]>0)[1]
+      if len(xs):cs.append(xs.mean())
+    k=int(round(24-np.mean(cs))) if cs else 0
+    if k:
+      for f in range(n):
+        fr=row[:,f*48:(f+1)*48].copy();row[:,f*48:(f+1)*48]=np.roll(fr,k,axis=1)
 from PIL import ImageEnhance
 img=Image.fromarray(sheet,'RGBA');al=np.asarray(img)[:,:,3]
 rgb=ImageEnhance.Color(img.convert('RGB')).enhance(1.25);rgb=ImageEnhance.Contrast(rgb).enhance(1.12)
