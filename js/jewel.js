@@ -77,7 +77,7 @@ function jewelAct(v){const[a,b,c]=v.split(':');if(a=='ap')appraise(+b);if(a=='un
 /* 캐릭터 위 장신구 그리기 (x,y = 캐릭터 그림 왼쪽 위) */
 function accVis(acc){if(!acc)return'';return ACCSLOTS.map(s=>{const it=acc[s]&&ITEMS[acc[s]];return it?s[0]+GEMK[it.acc.k].c+it.acc.q:'';}).join('|');}
 function drawAccOn(x,y,dir,an,vis){if(!vis)return;const hy=an=='sleep'?y+10:y;for(const v of vis.split('|')){if(!v)continue;const s=v[0],c='#'+v.slice(1,7),q=+v[7],gold='#ffd84a',gd='#b88a1a';
- if(s=='h'){const cx=x+12,ty=hy+3;R(CX,gd,cx-4,ty+2,9,1);R(CX,gold,cx-4,ty+1,9,1);Pp(CX,gold,cx-4,ty);Pp(CX,gold,cx,ty-1);Pp(CX,gold,cx+4,ty);Pp(CX,gold,cx-2,ty);Pp(CX,gold,cx+2,ty);R(CX,c,cx,ty,1,2);if(q>=4&&Math.sin(RT.time*3)>.7)Pp(CX,'#fff',cx+1,ty-1);}
+ if(s=='h'){const cx=x+12,ty=hy+2;R(CX,gd,cx-4,ty+2,9,1);R(CX,gold,cx-4,ty+1,9,1);Pp(CX,gold,cx-4,ty);Pp(CX,gold,cx,ty-1);Pp(CX,gold,cx+4,ty);Pp(CX,gold,cx-2,ty);Pp(CX,gold,cx+2,ty);R(CX,c,cx,ty,1,2);if(q>=4&&Math.sin(RT.time*3)>.7)Pp(CX,'#fff',cx+1,ty-1);}
  else if(s=='n'&&dir!=2&&an!='sleep'){const cx=x+12+(dir==1?-1:dir==3?1:0),ny=hy+13;Pp(CX,gold,cx-2,ny-1);Pp(CX,gold,cx+2,ny-1);Pp(CX,gold,cx-1,ny);Pp(CX,gold,cx+1,ny);R(CX,c,cx,ny,1,2);}
  else if(s=='r'&&Math.sin(RT.time*2.3+x)>.85){Pp(CX,'#fff',x+(dir==1?7:17),hy+18);Pp(CX,c,x+(dir==1?7:17),hy+19);}
  if(q>=5&&Math.random()<.04)spawnParts(x+12+(Math.random()-.5)*14,hy+6+Math.random()*16,c,1,'star');}}

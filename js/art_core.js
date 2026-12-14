@@ -33,7 +33,7 @@ function flipH(cv){const[c,g]=mk(cv.width,cv.height);g.translate(c.width,0);g.sc
 /* ===== 플레이어 (24x28 프레임, 4방향 x 8 애니메이션 스프라이트 시트) ===== */
 const PW=24,PH=28,DIRS=['down','left','up','right'];
 const PANIMS=[['idle',2],['walk',4],['run',4],['gather',4],['attack',4],['hit',2],['tool',4],['sleep',2]];
-const PCOL={SK:'#f0c8a0',HAIR:'#5a3822',HAIRH:'#7b5030',SHIRT:'#efe7d4',SHIRTS:'#cdc2a6',PANT:'#4d6a3a',BOOT:'#6a4a2e',PACK:'#8c5c34',STRAP:'#3f5a30',EYE:'#20140e'};
+const PCOL={SK:'#f4caa0',SKS:'#d69a76',HAIR:'#3e2620',HAIRH:'#6e4232',HAIRD:'#2a1814',BAND:'#de4a3c',BANDH:'#ff7a5a',BANDS:'#9a2832',VEST:'#2e7480',VESTH:'#4a9aa2',VESTS:'#1e4e5a',SHIRT:'#f3e8cc',SHIRTS:'#cfbf98',PANT:'#b48c5a',PANTS:'#8a6a42',BOOT:'#5a3624',BOOTL:'#84563a',PACK:'#9a6434',PACKS:'#6a4222',STRAP:'#5a3420',BELT:'#3a2618',BUCKLE:'#f0c050',EYE:'#1c1422',BLUSH:'#f29a8a',MOUTH:'#a8584a'};
 const PTOOL={}; // PTOOL[anim][dir][f]=[x,y,angle,behind]
 function drawPlayer(g,dir,an,f,hit){
  const C=PCOL,mir=dir==3,back=dir==2,side=dir&1;
@@ -41,8 +41,9 @@ function drawPlayer(g,dir,an,f,hit){
  const mx=x=>mir?24-x:x; let by=0,cr=0,sa=0,sb=0,A,B,T=[12,18,15];
  const sw=[2,0,-2,0][f&3];
  if(an=='sleep'){const d=f?1:0;
-  E(g,C.SK,6,22+d,4.3,4);R(g,C.HAIR,2,17+d,7,3);R(g,C.HAIR,2,19+d,2,4);Pp(g,C.EYE,5,22+d);Pp(g,C.EYE,8,22+d);
-  R(g,'#6a9a74',9,20+d,13,6-d);R(g,'#8cbc92',9,20+d,13,1);R(g,'#4f7a5a',9,25,13,1);R(g,C.BOOT,21,22,3,4);
+  E(g,C.SK,6,22+d,4.3,4);R(g,C.HAIR,2,17+d,7,3);R(g,C.HAIR,2,19+d,2,4);R(g,C.HAIRH,4,17+d,3,1);R(g,C.BAND,2,20+d,7,1);Pp(g,C.BANDH,4,20+d);
+  Pp(g,C.EYE,5,22+d);Pp(g,C.EYE,8,22+d);Pp(g,C.BLUSH,5,24+d);
+  R(g,'#6a9a74',9,20+d,13,6-d);R(g,'#8cbc92',9,20+d,13,1);R(g,'#4f7a5a',9,25,13,1);R(g,'#e8d890',12,22+d,1,3-d);R(g,'#e8d890',17,22+d,1,3-d);R(g,C.BOOT,21,22,3,4);
   R(g,'#e8e0cc',1,23,4,2);return;}
  // ---- 포즈 ----
  if(an=='idle')by=f?1:0;
@@ -71,42 +72,64 @@ function drawPlayer(g,dir,an,f,hit){
   const ang={attack:[0,-10,170,150],tool:[0,0,175,160]}[an];
   T=an=='tool'?[11.5,(A[1]+B[1])/2,ang[f]]:[B[0],B[1],ang?ang[f]:20];
  }
- const arm=(s,e,far)=>{const[x0,y0]=s,[x1,y1]=e,mx_=x0+(x1-x0)*.6,my=y0+(y1-y0)*.6;
+ const arm=(s,e,far)=>{const[x0,y0]=s,[x1,y1]=e,mx_=x0+(x1-x0)*.42,my=y0+(y1-y0)*.42;
   g.fillStyle=far?C.SHIRTS:C.SHIRT;Ln(g,far?C.SHIRTS:C.SHIRT,x0,y0,mx_,my,2);Ln(g,C.SK,mx_,my,x1,y1,2);};
  const armM=(s,e,far)=>arm([mx(s[0]),s[1]],[mx(e[0]),e[1]],far); // side: mirror
  const behind=(dir==2&&(an=='attack'||an=='tool')&&f>=2);
  // ---- 다리 ----
- const yb=21+cr,lh=27-yb;
+ const yb=21+cr,lh=27-yb,tl=f&1; // tl: 두건 꼬리 펄럭임
  if(side){
-  const leg=(off,col)=>{const hx=12,fx=12+off;Ln(g,col,mx(hx),yb,mx(fx),26,3);R(g,C.BOOT,mir?24-(fx+1)-3:fx-2,25,4,3);};
-  leg(sb,sh(C.PANT,.8));leg(sa,C.PANT);
+  const leg=(off,col,bc)=>{const hx=12,fx=12+off;Ln(g,col,mx(hx),yb,mx(fx),25,3);R(g,bc,mir?24-(fx+1)-3:fx-2,25,4,3);R(g,C.BOOTL,mir?24-(fx+1)-2:fx-2,25,2,1);};
+  leg(sb,C.PANTS,sh(C.BOOT,.8));leg(sa,C.PANT,C.BOOT);
  }else{
   const l1=sa>0.5?1:0,l2=sb>0.5?1:0;
-  R(g,C.PANT,8,yb,3,lh-l1);R(g,C.BOOT,8,26-l1,3,2);R(g,C.PANT,13,yb,3,lh-l2);R(g,C.BOOT,13,26-l2,3,2);
+  R(g,C.PANT,8,yb,3,lh-l1-2);R(g,C.PANTS,10,yb,1,lh-l1-2);R(g,C.BOOT,7,25-l1,4,3);R(g,C.BOOTL,8,25-l1,2,1);
+  R(g,C.PANT,13,yb,3,lh-l2-2);R(g,C.PANTS,13,yb,1,lh-l2-2);R(g,C.BOOT,13,25-l2,4,3);R(g,C.BOOTL,14,25-l2,2,1);
  }
  // ---- 몸통/가방/머리 ----
- const ty=13+by+cr;
+ const ty=13+by+cr,y0=3+by+cr;
  if(side){
   armM([12,sy],B,true); // 먼 팔
-  rr(C.PACK,14,ty,4,8);rr(sh(C.PACK,.75),14,ty+6,4,2);rr(C.STRAP,13,ty,1,6); // 등 가방(뒤)
-  rr(C.SHIRT,9,ty,6,8);rr(C.SHIRTS,9,ty+5,6,3);rr(C.STRAP,10,ty,1,7);rr('#5a4026',9,ty+7,6,1);
+  rr(C.PACK,14,ty+3,4,5);rr(C.PACKS,14,ty+6,4,2);rr(C.BUCKLE,15,ty+4,1,1); // 허리 가방(뒤)
+  rr(C.SHIRT,9,ty,6,8);rr(C.SHIRTS,9,ty+5,2,2);
+  rr(C.VEST,11,ty,4,7);rr(C.VESTS,11,ty+5,4,2);rr(C.VESTH,11,ty,1,4);rr(C.VEST,9,ty+1,1,5);
+  for(let i=0;i<6;i++)pp(C.STRAP,10+i,ty+i);
+  rr(C.BELT,9,ty+7,6,1);pp(C.BUCKLE,9,ty+7);
   armM([12,sy],A,false);
-  // 머리(왼쪽 기준)
-  const y0=4+by+cr;rr(C.SK,7,y0,10,9);rr(C.SK,6,y0+5,1,2);
-  rr(C.HAIR,7,y0,10,3);rr(C.HAIR,11,y0+3,6,5);rr(C.HAIR,7,y0+3,2,2);rr(C.HAIRH,9,y0+1,3,1);rr(C.HAIR,9,y0-1,5,1);pp(C.HAIR,12,y0-2);pp(C.HAIR,14,y0-2);
-  rr(C.EYE,8,y0+5,1,2);rr('#e8a890',9,y0+7,1,1);rr('#a8604a',7,y0+8,2,1);
+  // 머리(왼쪽 기준: 앞=작은 x)
+  rr(C.HAIR,8,y0,9,3);rr(C.HAIR,12,y0+3,5,5);rr(C.HAIRD,15,y0+4,2,4);rr(C.HAIRH,10,y0,4,1);
+  pp(C.HAIR,9,y0-1);pp(C.HAIR,11,y0-1);pp(C.HAIR,14,y0-1);pp(C.HAIR,12,y0-2);pp(C.HAIR,17,y0+1);
+  rr(C.SK,7,y0+3,6,6);rr(C.SK,8,y0+9,5,1);pp(C.SK,6,y0+6);rr(C.SKS,12,y0+8,2,1);
+  rr(C.BAND,7,y0+2,10,1);pp(C.BANDH,9,y0+2);rr(C.BANDS,7,y0+3,5,1);pp(C.SK,7,y0+3);
+  pp(C.BAND,17,y0+2);pp(C.BAND,18,y0+3+tl);pp(C.BANDS,19,y0+3+tl);pp(C.BAND,19,y0+4);pp(C.BANDS,20,y0+4+tl);
+  pp(C.HAIR,8,y0+3);pp(C.HAIRH,12,y0+4);rr(C.SKS,12,y0+5,1,2); // 귀
+  rr(C.EYE,8,y0+5,2,2);pp('#ffffff',8,y0+5);pp(C.BLUSH,8,y0+7);pp(C.MOUTH,7,y0+8);
  }else if(back){
   if(behind)drawTool();
-  R(g,C.SHIRT,8,ty,8,8);R(g,C.PACK,7,ty-1,10,9);R(g,sh(C.PACK,.78),7,ty+5,10,3);R(g,sh(C.PACK,1.2),8,ty,8,1);R(g,C.STRAP,7,ty+2,1,5);R(g,C.STRAP,16,ty+2,1,5);R(g,'#5a4026',11,ty+3,2,2);
+  R(g,C.SHIRT,8,ty,8,8);R(g,C.VEST,8,ty,8,7);R(g,C.VESTS,8,ty+5,8,2);R(g,C.VESTH,8,ty,1,4);R(g,C.VESTS,11,ty+1,2,4);R(g,C.SHIRT,9,ty,6,1);
+  for(let i=0;i<7;i++)Pp(g,C.STRAP,15-i,ty+i);
+  R(g,C.BELT,8,ty+7,8,1);R(g,C.PACK,5,ty+4,4,4);R(g,C.PACKS,5,ty+7,4,1);Pp(g,C.BUCKLE,6,ty+5);
   arm([7,sy],A);arm([16,sy],B);
-  const y0=4+by+cr;R(g,C.HAIR,7,y0,10,9);R(g,C.HAIRH,9,y0+1,5,1);R(g,C.HAIRH,8,y0+4,2,1);R(g,C.SK,9,y0+8,6,1);R(g,C.HAIR,9,y0-1,6,1);Pp(g,C.HAIR,11,y0-2);Pp(g,C.HAIR,13,y0-2);Pp(g,C.HAIR,8,y0-1);
+  R(g,C.HAIR,7,y0,10,9);R(g,C.HAIR,6,y0+1,12,6);R(g,C.HAIRD,7,y0+6,10,3);R(g,C.HAIRH,9,y0,5,1);R(g,C.HAIRH,8,y0+4,2,1);R(g,C.HAIRH,14,y0+5,2,1);
+  R(g,C.SK,9,y0+9,6,1);Pp(g,C.HAIR,9,y0-1);Pp(g,C.HAIR,11,y0-2);R(g,C.HAIR,11,y0-1,3,1);Pp(g,C.HAIR,15,y0-1);
+  R(g,C.BAND,6,y0+2,12,1);Pp(g,C.BANDH,8,y0+2);Pp(g,C.BANDH,15,y0+2);R(g,C.BAND,11,y0+2,2,2);Pp(g,C.BANDS,12,y0+3);
+  Pp(g,C.BAND,11-tl,y0+4);Pp(g,C.BANDS,11-tl,y0+5);Pp(g,C.BAND,13,y0+4);Pp(g,C.BANDS,13+tl,y0+5);Pp(g,C.BAND,13+tl,y0+6);
  }else{
-  R(g,C.PACK,6,ty+1,1,6);R(g,C.PACK,17,ty+1,1,6);
-  R(g,C.SHIRT,8,ty,8,8);R(g,C.SHIRTS,8,ty+6,8,2);R(g,C.STRAP,9,ty,1,8);R(g,C.STRAP,14,ty,1,8);R(g,'#5a4026',8,ty+7,8,1);R(g,'#c9a24a',11,ty+7,2,1);
+  R(g,C.PACK,15,ty+4,4,4);R(g,C.PACKS,15,ty+7,4,1);Pp(g,C.BUCKLE,17,ty+5); // 옆구리 가방
+  R(g,C.SHIRT,8,ty,8,8);R(g,C.SHIRTS,10,ty+5,4,2);Pp(g,C.SK,11,ty);Pp(g,C.SK,12,ty);Pp(g,C.SHIRTS,11,ty+1);Pp(g,C.SHIRTS,12,ty+1);
+  R(g,C.VEST,8,ty,3,7);R(g,C.VEST,13,ty,3,7);R(g,C.VESTS,8,ty+5,3,2);R(g,C.VESTS,13,ty+5,3,2);R(g,C.VESTH,8,ty,1,4);R(g,C.VESTH,13,ty,1,1);Pp(g,C.BUCKLE,9,ty+3);
+  for(let i=0;i<7;i++)Pp(g,C.STRAP,9+i,ty+i);
+  R(g,C.BELT,8,ty+7,8,1);R(g,C.BUCKLE,11,ty+7,2,1);
   arm([7,sy],A);arm([16,sy],B);
-  const y0=4+by+cr;R(g,C.SK,7,y0,10,9);R(g,C.HAIR,7,y0,10,3);R(g,C.HAIR,7,y0+3,1,3);R(g,C.HAIR,16,y0+3,1,3);R(g,C.HAIR,8,y0+3,2,1);R(g,C.HAIR,13,y0+3,3,1);R(g,C.HAIRH,9,y0+1,2,1);
-  R(g,C.HAIR,9,y0-1,6,1);Pp(g,C.HAIR,10,y0-2);Pp(g,C.HAIR,12,y0-2);Pp(g,C.HAIR,14,y0-2);Pp(g,C.HAIR,7,y0-1);
-  R(g,C.EYE,9,y0+5,1,2);R(g,C.EYE,14,y0+5,1,2);Pp(g,'#e8a890',8,y0+7);Pp(g,'#e8a890',15,y0+7);R(g,'#a8604a',11,y0+8,2,1);
+  // 머리
+  R(g,C.SK,7,y0+3,10,6);R(g,C.SK,8,y0+9,8,1);Pp(g,C.SK,6,y0+5);Pp(g,C.SK,17,y0+5);Pp(g,C.SKS,6,y0+6);Pp(g,C.SKS,17,y0+6);
+  R(g,C.HAIR,7,y0,10,2);R(g,C.HAIR,6,y0+1,1,4);R(g,C.HAIR,17,y0+1,1,4);R(g,C.HAIRH,9,y0,4,1);R(g,C.HAIRH,14,y0+1,2,1);
+  Pp(g,C.HAIR,8,y0-1);R(g,C.HAIR,10,y0-1,3,1);Pp(g,C.HAIR,11,y0-2);Pp(g,C.HAIR,14,y0-1);Pp(g,C.HAIR,15,y0-1);
+  R(g,C.BAND,6,y0+2,12,1);Pp(g,C.BANDH,8,y0+2);Pp(g,C.BANDH,9,y0+2);R(g,C.BANDS,7,y0+3,10,1);
+  Pp(g,C.BAND,18,y0+2);Pp(g,C.BAND,19,y0+3+tl);Pp(g,C.BANDS,20,y0+3+tl);Pp(g,C.BANDS,19,y0+4+tl);
+  R(g,C.HAIR,7,y0+3,1,2);R(g,C.HAIR,16,y0+3,1,2);Pp(g,C.HAIR,12,y0+3);Pp(g,C.HAIRH,12,y0+2); // 두건 위로 삐친 앞머리
+  R(g,C.EYE,9,y0+5,2,2);R(g,C.EYE,13,y0+5,2,2);Pp(g,'#ffffff',9,y0+5);Pp(g,'#ffffff',13,y0+5);
+  Pp(g,C.BLUSH,8,y0+7);Pp(g,C.BLUSH,15,y0+7);R(g,C.MOUTH,11,y0+8,2,1);
  }
  function drawTool(){}
  if(hit&&f==1){/* 피격 점멸은 런타임에서 처리 */}
@@ -117,9 +140,9 @@ function drawPlayer(g,dir,an,f,hit){
 SPR.reg('player',()=>{const[c,g]=mk(PW*4,PH*PANIMS.length*4);
  PANIMS.forEach(([an,n],a)=>{for(let d=0;d<4;d++)for(let f=0;f<n;f++){const[fc,fg]=mk(PW,PH);drawPlayer(fg,d,an,f);fin(fc);
   if(an=='hit'&&f==1){const t=tint(fc,'#ff3030',.55);g.drawImage(t,f*PW,(a*4+d)*PH);}else g.drawImage(fc,f*PW,(a*4+d)*PH);}});return c;});
-SPR.reg('playertop',()=>mkS(24,24,g=>{const C=PCOL;R(g,C.PACK,7,9,10,9);R(g,sh(C.PACK,.8),7,15,10,3);E(g,C.SHIRT,12,13,8,4.5);E(g,C.SK,4.5,15,2,2.6);E(g,C.SK,19.5,15,2,2.6);
+SPR.reg('playertop',()=>mkS(24,24,g=>{const C=PCOL;R(g,C.PACK,16,13,3,4);E(g,C.VEST,12,13,8,4.5);R(g,C.SHIRT,11,10,2,7);E(g,C.SK,4.5,15,2,2.6);E(g,C.SK,19.5,15,2,2.6);
  R(g,C.PANT,8,17,3,3);R(g,C.PANT,13,17,3,3);R(g,C.BOOT,8,19,3,3);R(g,C.BOOT,13,19,3,3);E(g,C.HAIR,12,9.5,5.6,5.6);E(g,C.HAIRH,10.5,7.5,2.5,2);
- Pp(g,C.HAIR,12,3);Pp(g,C.HAIR,10,3);Pp(g,C.HAIR,14,3);R(g,C.SK,10,13,4,1);Pp(g,C.HAIRH,14,9);}));
+ R(g,C.BAND,7,10,11,1);Pp(g,C.BAND,12,12);Pp(g,C.BANDS,12,13);Pp(g,C.HAIR,12,3);Pp(g,C.HAIR,10,3);Pp(g,C.HAIR,14,3);}));
 const PIDX={};PANIMS.forEach(([a,n],i)=>PIDX[a]={row:i,n});
 function playerFrame(an,dir,f){return[(f%PIDX[an].n)*PW,(PIDX[an].row*4+dir)*PH];}
 SPR.get('player');
