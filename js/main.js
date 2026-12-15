@@ -6,7 +6,7 @@ function startNew(seed){const variant=pickVariant(seed);G=newState(seed,variant)
  if(variant)setTimeout(()=>UI.toast(`희귀한 섬 발견: ${VARIANTS[variant].n} — ${VARIANTS[variant].d}`,'big'),1500);}
 let autosaveTimer=0;
 function beginGame(){accDirty();$('#title').classList.remove('show');$('#game-ui').classList.add('show');rebuildBmap();RT.cre=[];RT.bugs=[];RT.nodes=[];UI.dirty();UI.drawHUD();resize();
- if(!autosaveTimer)autosaveTimer=setInterval(()=>saveGame(false),15000);}
+ if(!autosaveTimer)autosaveTimer=setInterval(()=>saveGame(false),5000);}
 let last=performance.now(),fpsA=0,fpsN=0,FPS=60;
 function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);netTick(dt);}catch(e){console.error(e);}}UPD.tick(dt);render();perfTick((t-last0)/1000);
  if(G){CX.setTransform(1,0,0,1,0,0);drawFloats();}fpsA+=dt;fpsN++;if(fpsA>1){FPS=Math.round(fpsN/fpsA);fpsA=0;fpsN=0;}requestAnimationFrame(loop);}
@@ -38,7 +38,8 @@ function canvasInput(){const m=RT.mouse;
  CV.addEventListener('wheel',e=>{if(!G||UI.blocking())return;if(RT.place&&e.shiftKey){UI.rotate();return;}G.p.sel=(G.p.sel+(e.deltaY>0?1:7))%8;UI.dirty();},{passive:true});}
 /* 타이틀 */
 async function boot(){CV=$('#game');CX=CV.getContext('2d');VOL=+(localStorage.getItem('li_vol')??.5);ZOOM=+(localStorage.getItem('li_zoom')??1);resize();addEventListener('resize',resize);canvasInput();UI.init();
- document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false);});addEventListener('pagehide',()=>saveGame(false));
+ idb().catch(e=>console.error('Save database unavailable',e));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)saveGame(false);});addEventListener('pagehide',()=>{if(G)saveGame(false);});addEventListener('beforeunload',()=>{if(G)saveGame(false);});
  const sv=await loadSave();const cont=$('#btn-cont');if(sv){cont.disabled=false;cont.textContent=`이어하기 (${Math.floor(sv.time/DAY)+1}일차 · 도감 ${Object.keys(sv.dex).length})`;}
  const qs=new URLSearchParams(location.search);$('#seed').value=qs.get('seed')||Math.floor(Math.random()*999999);
  $('#btn-new').onclick=()=>{initAudio();const v=$('#seed').value.trim()||String(Math.random());const seed=/^\d+$/.test(v)?+v:strSeed(v);if(sv&&!confirm('기존 저장을 덮어쓰고 새 게임을 시작할까요?'))return;startNew(seed);G.hard=!!($('#hard')&&$('#hard').checked);if(G.hard)UI.toast('하드코어 모드: 죽으면 저장이 지워집니다.','warn');saveGame(false);};
