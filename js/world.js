@@ -68,9 +68,13 @@ function genCave(seed,idx,depth){
  while(q.length){const c=q.shift();far=seen[c]>seen[far]?c:far;const x=c%W,y=c/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(y+dy)*W+x+dx;if(!m[n]&&seen[n]<0){seen[n]=seen[c]+1;q.push(n);}}}
  for(let i=0;i<W*H;i++){L.t[i]=(m[i]||seen[i]<0)?T.WALL:T.CAVE;L.b[i]=6;}
  const fx=far%W,fy=far/W|0;
- // 계단과 층 이동 후 도착하는 칸 주변을 넉넉하게 뚫어 플레이어 충돌 박스가 벽에 걸리지 않게 한다.
- const clearLanding=(cx,cy)=>{for(let y=cy-2;y<=cy+2;y++)for(let x=cx-2;x<=cx+2;x++){if(!L.in(x,y))continue;const i=L.i(x,y);L.t[i]=T.CAVE;L.o[i]=0;L.b[i]=6;}};
- clearLanding(sx,sy);clearLanding(sx,sy+1);clearLanding(fx,fy);clearLanding(fx,fy+1);
+ // 계단 방을 넓게 확보하고 시작 방과 출구 방을 반드시 연결한다.
+ const carve=(x,y)=>{if(!L.in(x,y))return;const i=L.i(x,y);L.t[i]=T.CAVE;L.o[i]=0;L.b[i]=6;};
+ const room=(cx,cy)=>{for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++)carve(x,y);};
+ room(sx,sy);room(fx,fy);
+ // BFS 최장점에서 계단 방까지 직선 통로를 파서 막힌 섬처럼 분리되지 않게 한다.
+ let px=fx,py=fy;while(px!=sx||py!=sy){carve(px,py);if(px!=sx)px+=px<sx?1:-1;else if(py!=sy)py+=py<sy?1:-1;}
+ room(sx,sy);room(fx,fy);
  L.setObj(sx,sy,'stairs_up');if(depth<3)L.setObj(fx,fy,'stairs_down');
  for(let i=0;i<W*H;i++){if(L.t[i]!=T.CAVE||L.o[i])continue;const x=i%W,y=i/W|0;if(Math.abs(x-sx)<3&&Math.abs(y-sy)<3)continue;if(x==fx&&Math.abs(y-fy)<2)continue;const r=R();let k=null;
   if(depth==1)k=r<.03?'rock':r<.05?'ore_iron':r<.07?'ore_coal':r<.08?'glowshroom':r<.085?'fossil':r<.088?'ore_gold':null;
