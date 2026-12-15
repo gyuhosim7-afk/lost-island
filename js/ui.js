@@ -172,6 +172,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   <p class="dim">팁: 동물을 바라보고 E로 관찰을 시작해 잠시 곁에 머무르면 도감에 등록됩니다. 곤충은 채집망, 물고기는 낚싯대(물을 바라보고 사용 → '!' 가 뜨면 다시 사용).</p><p class="dim">게임 버전 ${UPD.me} · 새 버전이 나오면 자동으로 업데이트됩니다.</p></div></div>`;return h;},
  /* ---------- 배치 ---------- */
  startPlace(id,move){RT.place={id,rot:move?move.rot:0,move};RT.demolish=false;this.showPlacebar();},
+ pickupBld(b){if(!b)return false;if(BLD[b.t].house&&G.blds.some(o=>o!==b&&!BLD[o.t].house&&bldFoot(o.t,o.x,o.y).some(([x,y])=>houseInterior(b,x,y)))){UI.toast('집 안의 가구를 먼저 옮기세요','warn');return false;}this.startPlace(b.t,b);UI.toast(`${BLD[b.t].n} 이동 중 · 원하는 위치에 클릭해 놓으세요`);return true;},
  showPlacebar(){$('#placebar').classList.add('show');$('#placebar').querySelector('[data-a=rot]').style.display=RT.place?'':'none';$('#placebar').querySelector('[data-a=ok]').style.display=RT.place?'':'none';},
  rotate(){if(!RT.place)return;RT.place.rot=(RT.place.rot+1)%4;sfx('pick');},
  confirmPlace(){const pl=RT.place;if(pl){if(pl.x==null)return;if(pl.move){const ok=!canPlace(pl.id,pl.x,pl.y,pl.move);if(ok){G.blds.splice(G.blds.indexOf(pl.move),1);placeBld(pl.id,pl.x,pl.y,pl.rot,pl.move);RT.place=null;RT.moveMode=false;this.hidePlacebar();}else{UI.toast(canPlace(pl.id,pl.x,pl.y,pl.move),'warn');sfx('no');}return;}
