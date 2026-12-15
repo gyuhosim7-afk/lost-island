@@ -8,13 +8,13 @@ const itemIc=id=>ITEMS[id]?ITEMS[id].ic:'ic:stone';
 function insHTML(ins){return Object.entries(ins).map(([k,n])=>{let have,nm,ic;if(k[0]=='#'){have=INV.countTag(k.slice(1));nm=k=='#dye'?'염료 재료':'물고기';ic=k=='#dye'?'ic:dye:#c060ff':'ic:fishc';}else{have=INV.count(k);nm=ITEMS[k].name;ic=ITEMS[k].ic;}
  return`<span class="ing ${have>=n?'ok':'no'}" title="${esc(nm)}">${img(ic,18)}${esc(nm)} ${have}/${n}</span>`;}).join('');}
 const STNAME={workbench:'작업대',campfire:'모닥불',forge:'대장간',processor:'광물 가공기',lab:'연구실',advlab:'고급 연구 시설'};
-const TABS=[['inv','인벤토리','I'],['craft','제작','C'],['build','건축','B'],['dex','도감','K'],['research','연구','R'],['map','지도','M'],['settings','설정','Esc']];
+const TABS=[['inv','인벤토리','I'],['craft','제작','C'],['build','건축','B'],['pets','펫','P'],['dex','도감','K'],['research','연구','R'],['map','지도','M'],['settings','설정','Esc']];
 const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',dexReg:-1,dexSel:null,invSel:null,store:null,mapZ:2,drag:null},
  blocking(){return!!(this.tab||this.storyOn);},
  dirty(){this._d=true;},
  init(){
   this.hud=$('#hud');this.hot=$('#hotbar');this.panel=$('#panel');this.toasts=$('#toasts');this.mini=$('#mini');this.mctx=this.mini.getContext('2d');
-  $('#menubtns').innerHTML=TABS.map(([k,n,h])=>`<button data-tab="${k}" title="${n} (${h})">${img(k=='inv'?'ic:bag':k=='craft'?'ic:axe:stone':k=='build'?'ic:plank':k=='dex'?'ic:tablet':k=='research'?'ic:crystal:#7fe0ff':k=='map'?'ic:rope':'ic:gear',20)}<span>${n}</span></button>`).join('');
+  $('#menubtns').innerHTML=TABS.map(([k,n,h])=>`<button data-tab="${k}" title="${n} (${h})">${img(k=='inv'?'ic:bag':k=='craft'?'ic:axe:stone':k=='build'?'ic:plank':k=='pets'?'ic:heart':k=='dex'?'ic:tablet':k=='research'?'ic:crystal:#7fe0ff':k=='map'?'ic:rope':'ic:gear',20)}<span>${n}</span></button>`).join('');
   $('#menubtns').insertAdjacentHTML('beforeend',`<button data-blk="1" id="mb-blk" title="블록 건축 (G)">${img('bw:wood:0',20)}<span>블록</span></button>`);
   $('#menubtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.blk){BLK.toggle();return;}this.toggle(b.dataset.tab);};
   this.mini.onclick=()=>this.toggle('map');
@@ -51,6 +51,10 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   const a=b.dataset.act,v=b.dataset.v;this.keepScroll=true;
   switch(a){case'close':this.close();return;
    case'jw':jewelAct(v);return;
+   case'petcraft':craftPetNet(v);break;
+   case'pettask':petTask(v,b.dataset.task);break;
+   case'petfollow':petFollow(v);break;
+   case'petrelease':petRelease(v);break;
    case'use':{const s=G.p.inv[this.st.invSel];if(!s)break;this.useItem(s.id);break;}
    case'hold':{const i=this.st.invSel,h=G.p.sel;if(i==null)break;const inv=G.p.inv;[inv[i],inv[h]]=[inv[h],inv[i]];this.st.invSel=h;sfx('pick');break;}
    case'drop':{const s=G.p.inv[this.st.invSel];if(!s)break;const n=v=='all'?s.n:1;INV.remove(s.id,n);dropItem(s.id,n,s.f);RT.drops[RT.drops.length-1].t=RT.time+2;break;}
