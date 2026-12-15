@@ -140,13 +140,14 @@ export class Accounts extends DurableObject {
     return [{ok:true},200];
   }
   async adminLogin(d) {
+    this.sql.exec('DELETE FROM admin_tokens WHERE at < ?', Date.now() - 12*60*60*1000);
     const a=this.sql.exec('SELECT salt,hash FROM admins WHERE id=1').toArray()[0];
     if (!a || (await hashPass(String(d.pass || ''),a.salt)) !== a.hash) return [{error:'관리자 비밀번호가 올바르지 않습니다'},401];
     const token=rand(32);
     this.sql.exec('INSERT INTO admin_tokens VALUES(?,?)',token,Date.now());
     return [{token},200];
   }
-  async adminWho(token) { return this.sql.exec('SELECT 1 FROM admin_tokens WHERE token=?',String(token)).toArray().length>0; }
+  async adminWho(token) { const r=this.sql.exec('SELECT at FROM admin_tokens WHERE token=?',String(token)).toArray()[0]; if(!r)return false; if(Date.now()-r.at>12*60*60*1000){this.sql.exec('DELETE FROM admin_tokens WHERE token=?',String(token));return false;} return true; }
   async adminLogout(token) { this.sql.exec('DELETE FROM admin_tokens WHERE token=?',String(token)); }
   log(action,target,detail) { this.sql.exec('INSERT INTO admin_logs(action,target,detail,at) VALUES(?,?,?,?)',action,String(target||''),String(detail||'').slice(0,500),Date.now()); }
   async adminOverview() {
