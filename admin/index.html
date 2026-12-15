@@ -34,27 +34,120 @@
 <div id="pSlots" class="slots"></div>
 <div id="pBody" class="hidden">
 <div id="pMode" class="mode"></div>
-<div class="cols">
-<div><h3>상태</h3><div id="pSummary" class="kv"></div>
+<div id="pSummary" class="kv"></div>
+<nav id="pTabs" class="tabs" role="tablist">
+<button data-tab="bag" class="on">가방</button><button data-tab="pets">펫</button><button data-tab="blds">건물</button><button data-tab="tech">연구</button><button data-tab="stats">능력치</button><button data-tab="quest">퀘스트</button><button data-tab="world">세계</button><button data-tab="dex">도감</button><button data-tab="raw">고급</button>
+</nav>
+<p id="opMsg" class="hint opmsg"></p>
+
+<div class="tab" data-pane="bag">
+<div class="cols"><div>
 <h3>가방</h3><div id="pInv" class="inv"></div>
-<h3>펫</h3><div id="pPets" class="hint"></div></div>
-<div>
+<h3>장신구</h3><div id="pAcc" class="accs"></div>
+</div><div>
 <h3>아이템 넣기 · 빼기</h3>
 <div class="picker"><input id="itemSearch" placeholder="아이템 이름이나 ID 찾기" aria-label="아이템 찾기" autocomplete="off"><div id="itemList" class="itemList"></div></div>
 <div class="row"><input id="itemId" class="inline" placeholder="아이템 ID" aria-label="아이템 ID"><input id="itemN" class="inline num" type="number" min="1" max="9999" value="1" aria-label="개수"><button id="giveBtn">넣기</button><button id="takeBtn" class="secondary">빼기</button></div>
 <p id="itemPicked" class="hint"></p>
 <div class="row"><button id="healBtn" class="secondary">회복</button><button id="spawnBtn" class="secondary">부활 지점으로</button><button id="clearBtn" class="danger">가방 비우기</button></div>
+<h3>장신구 씌우기</h3><p class="hint">고른 장신구를 바로 착용시킨다. 원래 낀 것은 가방으로 간다.</p>
+<div class="picker"><input id="accSearch" placeholder="장신구 찾기 (루비, 반지…)" autocomplete="off" aria-label="장신구 찾기"><div id="accList" class="itemList"></div></div>
+</div></div></div>
+
+<div class="tab hidden" data-pane="pets">
+<h3>펫 목록</h3><div id="pPets" class="list"></div>
+<div class="row"><button id="petDelAll" class="danger">펫 모두 지우기</button></div>
+<div class="cols"><div>
+<h3>펫 주기</h3>
+<div class="picker"><input id="creSearch" placeholder="생물 이름 찾기 (고대 용, 토끼…)" autocomplete="off" aria-label="생물 찾기"><div id="creList" class="itemList"></div></div>
+<p id="crePicked" class="hint">생물을 고른다.</p>
+<form id="petGiveForm" class="setForm"><label>이름<input name="name" maxlength="16" placeholder="종 이름"></label><label>레벨<input name="level" type="number" min="1" max="20" value="1"></label><label>마리<input name="n" type="number" min="1" max="20" value="1"></label><label>작업<select name="job"></select></label><button>펫 주기</button></form>
+</div><div>
+<h3>야생 생물 소환 <span class="pill info">접속 중일 때만</span></h3>
+<p class="hint">위에서 고른 생물을 플레이어 근처에 바로 풀어 놓는다. 저장되지 않는다. 체력을 35% 이하로 두면 포획망으로 잡을 수 있다 (전설 탈것은 전설의 올가미).</p>
+<form id="creSpawnForm" class="setForm"><label>마리<input name="n" type="number" min="1" max="10" value="1"></label><label>체력 %<input name="hp" type="number" min="1" max="100" value="30"></label><label class="chk"><input name="aggro" type="checkbox"> 공격적</label><button>소환</button></form>
+<div class="row"><input id="creClearR" class="inline num" type="number" min="1" max="60" value="20" aria-label="반경"><button id="creClear" class="secondary">주변 생물 치우기</button></div>
+</div></div></div>
+
+<div class="tab hidden" data-pane="blds">
+<h3>건물 목록</h3><div id="pBlds" class="list"></div>
+<div class="cols"><div>
+<h3>건물 짓기</h3>
+<div class="picker"><input id="bldSearch" placeholder="건물 찾기 (창고, 거점…)" autocomplete="off" aria-label="건물 찾기"><div id="bldList" class="itemList"></div></div>
+<p id="bldPicked" class="hint">건물을 고른다.</p>
+<form id="bldForm" class="setForm"><label>x (비우면 근처)<input name="x" type="number" min="0"></label><label>y<input name="y" type="number" min="0"></label><label>방향<input name="rot" type="number" min="0" max="3" value="0"></label><label>거점 레벨<input name="level" type="number" min="1" max="3"></label><button>짓기</button></form>
+</div><div>
+<h3>보관함 채우기</h3><p class="hint">목록에서 건물의 "보관함"을 누른 뒤, 아래 아이템을 넣는다.</p>
+<p id="bldInvTarget" class="hint">고른 보관함이 없다.</p>
+<div class="picker"><input id="binvSearch" placeholder="넣을 아이템 찾기" autocomplete="off" aria-label="넣을 아이템"><div id="binvList" class="itemList"></div></div>
+<div class="row"><input id="binvId" class="inline" placeholder="아이템 ID" aria-label="보관함 아이템 ID"><input id="binvN" class="inline num" type="number" min="1" max="99999" value="10" aria-label="개수"><button id="binvGive">넣기</button><button id="binvClear" class="danger">비우기</button></div>
+</div></div></div>
+
+<div class="tab hidden" data-pane="tech">
+<div class="cols"><div>
+<h3>연구</h3><div id="pTech" class="list"></div>
+<div class="row"><button id="techAll">모두 풀기</button><button id="techNone" class="danger">모두 잠그기</button></div>
+</div><div>
+<h3>연구 점수</h3>
+<form id="rpForm" class="setForm"><label>연구점수<input name="rp" type="number" min="0"></label><label>쓴 점수<input name="rspent" type="number" min="0"></label><label>연구 레벨<input name="level" type="number" min="0" max="11"></label><button>적용</button></form>
+<h3>제작법 풀기</h3><p class="hint">제작법에 필요한 연구를 풀어 준다.</p>
+<div class="picker"><input id="recSearch" placeholder="제작법 찾기" autocomplete="off" aria-label="제작법 찾기"><div id="recList" class="itemList"></div></div>
+<div class="row"><button id="recAll" class="secondary">모든 제작법 풀기</button></div>
+</div></div></div>
+
+<div class="tab hidden" data-pane="stats">
 <h3>값 바꾸기</h3>
 <form id="setForm" class="setForm">
 <label>체력<input name="hp" type="number" min="0" max="100"></label><label>배고픔<input name="hun" type="number" min="0" max="100"></label><label>목마름<input name="thi" type="number" min="0" max="100"></label>
-<label>피로<input name="fat" type="number" min="0" max="100"></label><label>체온<input name="tmp" type="number" min="0" max="100"></label><label>연구점수<input name="rp" type="number" min="0"></label>
-<label>연구 레벨<input name="level" type="number" min="0" max="11"></label><button>적용</button></form>
-<p id="opMsg" class="hint"></p>
-</div></div>
+<label>피로<input name="fat" type="number" min="0" max="100"></label><label>체온<input name="tmp" type="number" min="0" max="100"></label><label>병 (초)<input name="sick" type="number" min="0" max="9999"></label>
+<label>연구점수<input name="rp" type="number" min="0"></label><label>연구 레벨<input name="level" type="number" min="0" max="11"></label><label>가방 칸 (8~36)<input name="cap" type="number" min="8" max="36"></label>
+<label>이동 속도 배율<input name="spd" type="number" min="0.2" max="5" step="0.1"></label><button>적용</button></form>
+<h3>무적</h3><p class="hint">켜면 다치지 않고 배고픔·목마름·체온 걱정이 없다. 저장에 남는다.</p>
+<div class="row"><button id="godOn">무적 켜기</button><button id="godOff" class="secondary">무적 끄기</button></div>
+</div>
+
+<div class="tab hidden" data-pane="quest">
+<div class="cols"><div>
+<h3>퀘스트</h3><div id="pQuests" class="list"></div>
+<div class="row"><button id="questAll" class="secondary">모두 완료</button><button id="questReset" class="danger">모두 되돌리기</button></div>
+</div><div>
+<h3>유적 열쇠</h3><div class="row" id="keyBtns"><button data-key="sea" class="secondary">바다</button><button data-key="dig" class="secondary">발굴</button><button data-key="cave" class="secondary">동굴</button><button data-key="altar0" class="secondary">제단 0</button><button data-key="altar1" class="secondary">제단 1</button><button data-key="altar2" class="secondary">제단 2</button><button data-key="all">세 개 모두</button></div>
+<h3>깃발 (flags)</h3><div id="pFlags" class="list small"></div>
+<form id="flagForm" class="row"><input name="k" class="inline" placeholder="이름 (예: ending)" aria-label="깃발 이름"><input name="v" class="inline" placeholder="값 (비우면 지움)" aria-label="깃발 값"><button>바꾸기</button></form>
+</div></div></div>
+
+<div class="tab hidden" data-pane="world">
+<div class="cols"><div>
+<h3>시간</h3><form id="timeForm" class="setForm"><label>날짜 (일차)<input name="day" type="number" min="1"></label><label>시각 (0~23.9)<input name="hour" type="number" min="0" max="23.99" step="0.5"></label><button>맞추기</button></form>
+<h3>날씨</h3><form id="weatherForm" class="setForm"><label>날씨<select name="k"></select></label><label>지속 (시간)<input name="hours" type="number" min="0.5" max="240" value="6" step="0.5"></label><button>바꾸기</button></form>
+<h3>지도</h3><div class="row"><button id="revealBtn" class="secondary">지도 모두 밝히기</button><button id="respawnBtn" class="secondary">채집물 다시 자라게</button></div>
+</div><div>
+<h3>순간 이동</h3>
+<div class="row" id="tpPlaces"><button data-tp="start" class="secondary">시작 지점</button><button data-tp="temple" class="secondary">신전</button><button data-tp="spawn" class="secondary">부활 지점</button></div>
+<div class="row" id="tpList"></div>
+<form id="tpForm" class="setForm"><label>층<select name="lk"></select></label><label>x<input name="x" type="number" min="0" required></label><label>y<input name="y" type="number" min="0" required></label><button>옮기기</button></form>
+</div></div></div>
+
+<div class="tab hidden" data-pane="dex">
+<h3>도감</h3><p id="dexInfo" class="hint"></p>
+<div class="picker"><input id="dexSearch" placeholder="도감 이름 찾기 (✓ 등록됨)" autocomplete="off" aria-label="도감 찾기"><div id="dexList" class="itemList"></div></div>
+<p class="hint">누르면 등록/지우기가 바뀐다.</p>
+<div class="row"><button id="dexAll">모두 등록</button><button id="dexNone" class="danger">모두 지우기</button></div>
+</div>
+
+<div class="tab hidden" data-pane="raw">
 <details id="rawBox"><summary>직접 편집 (JSON · 고급)</summary><p class="hint">지형(layers)은 빼고 보여준다. 저장하면 원래 지형을 그대로 쓴다. 접속 중이면 먼저 내보내야 한다.</p><div class="row"><button id="rawLoad" class="secondary">불러오기</button><button id="rawSave" class="danger">검사 후 저장</button></div><textarea id="rawText" class="raw" spellcheck="false"></textarea></details>
+<h3>조작 직접 보내기</h3><p class="hint">조작 JSON 한 개. 예: {"op":"tp","place":"ruin","i":1}</p>
+<div class="row"><input id="opJson" class="inline" placeholder='{"op":"heal"}' aria-label="조작 JSON"><button id="opJsonSend" class="secondary">보내기</button></div>
+</div>
 <h3>백업</h3><p class="hint">쓰기 전마다 자동으로 남긴다. 슬롯마다 최근 10개.</p><div id="pBackups"></div>
 </div>
 </section>
 
+<section class="panel bulkPanel"><div class="eyebrow">BULK / EVERYONE</div><h2>한꺼번에</h2><p class="hint">모든 계정의 solo 저장(접속 중이면 실시간) 또는 한 방에 있는 모두에게 같은 조작을 한다. 특정 펫·건물·칸을 가리키는 조작은 못 쓴다.</p>
+<div class="row"><select id="bulkTarget" aria-label="대상"><option value="all">모든 계정</option><option value="room">방 하나</option></select><input id="bulkCode" class="inline" placeholder="방 코드 (방 하나일 때)" maxlength="5" aria-label="방 코드"></div>
+<div class="row" id="bulkPresets"><button class="mini secondary" data-p='{"op":"heal"}'>회복</button><button class="mini secondary" data-p='{"op":"give","id":"wood","n":10}'>나무 10개</button><button class="mini secondary" data-p='{"op":"tech","all":true}'>연구 모두</button><button class="mini secondary" data-p='{"op":"time","hour":8}'>아침 8시</button><button class="mini secondary" data-p='{"op":"weather","k":"clear","hours":6}'>맑음</button><button class="mini secondary" data-p='{"op":"reveal","all":true}'>지도 밝히기</button><button class="mini secondary" data-p='{"op":"cre_spawn","sp":"c40","n":1,"hp":30}'>별빛 사슴 소환</button></div>
+<div class="row"><input id="bulkOp" class="inline" placeholder='{"op":"heal"}' aria-label="조작 JSON"><button id="bulkSend" class="danger">모두에게 하기</button></div>
+<div id="bulkOut" class="list small"></div></section>
 <section class="panel logsPanel"><div class="eyebrow">SECURITY / AUDIT</div><h2>관리 기록</h2><div id="logs" class="logs"></div></section>
 </section><footer>LOST ISLAND ADMIN · 접근 권한이 있는 운영자만 쓴다.</footer></main><script src="./admin.js"></script></body></html>

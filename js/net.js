@@ -71,12 +71,31 @@ const ADMIN_OPS={
   const id=String(a.id),n=a.n|0;if(!ITEMS[id]||n<1)return{ok:false,msg:'잘못된 아이템'};const k=Math.min(INV.count(id),n);if(k>0)INV.remove(id,k);return{ok:k>0,left:n-k,msg:`${k}개 뺐다`};},
  clear(){G.p.inv.fill(null);G.p.sel=0;return{ok:true,msg:'가방을 비웠다'};},
  heal(){Object.assign(G.p,{hp:100,hun:100,thi:100,fat:0,tmp:50,sick:0});UI.toast('운영자가 회복시켰다.','ok');return{ok:true,msg:'회복했다'};},
- set(a){const f=a.f||{},p=G.p;for(const k of['hp','hun','thi','fat','tmp'])if(typeof f[k]=='number'&&isFinite(f[k]))p[k]=clamp(f[k],0,100);if(typeof f.sick=='number'&&isFinite(f.sick))p.sick=Math.max(0,f.sick);
-  if(typeof f.rp=='number'&&isFinite(f.rp)){G.rp=Math.max(0,f.rp);if(G.rspent>G.rp)G.rspent=G.rp;}return{ok:true,msg:'값을 바꿨다'};},
- spawn(){const p=G.p,sp=p.spawn||{lk:'s',...surf().meta.start};if(!G.layers[sp.lk])return{ok:false,msg:'부활 지점 층이 없다'};if(p.sleeping)p.sleeping=false;G.lk=sp.lk;p.x=sp.x*TS+8;p.y=sp.y*TS+14;RT.cre=[];RT.bugs=[];RT.fish=null;RT.fade=1;UI.toast('운영자가 부활 지점으로 옮겼다.','warn');return{ok:true,msg:'부활 지점으로 옮겼다'};},
  notice(a){const s=String(a.s||'').slice(0,200);if(!s)return null;NET.chat.push({name:'운영자',s,t:RT.time});if(NET.chat.length>30)NET.chat.shift();UI.toast('[운영자] '+s,'big');return null;},
 };
-function netAdmin(m){if(!G||typeof m.op!='string'||!Object.prototype.hasOwnProperty.call(ADMIN_OPS,m.op))return;let r;try{r=ADMIN_OPS[m.op](m.a||{});}catch(e){r={ok:false,msg:'처리 실패: '+e.message};}
+/* 조작 검사·적용 규칙은 js/adminops.js (서버 Worker와 같은 코드). 서버가 검사한 것을 여기서 한 번 더 검사한다. */
+let AOPS=null;
+function adminOps(){if(!AOPS)AOPS=ADMINOPS_LIB.create(ADMINOPS_LIB.catalogFrom({ITEMS,BLD,COLLS,PERISH,PET_LEGENDS,PET_MOUNTS,TECHS,RECIPES,QUESTS,WEATHERS,JOBN,REG,LVLT,PET_LVCAP,BASE_LV,DAY,TS,T,OID}));return AOPS;}
+/* 공통 적용 + 게임 화면 쪽 뒷정리 (지도·건물 칸·장신구 효과·펫 상태) */
+function adminLive(o){const P=G.p;if((o.op=='tp'||o.op=='spawn')&&P.mount&&typeof MOUNT!='undefined')MOUNT.off(true);
+ const r=adminOps().apply(G,o);
+ if(r.tp){RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;RT.fade=1;if(typeof AMB!='undefined'&&AMB.reset)AMB.reset();if(typeof repairCaveLandings=='function')repairCaveLandings(curL());for(const pt of G.pets||[])if(pt.follow&&!pt.base){pt.lk=G.lk;pt.x=P.x-14;pt.y=P.y+10;}}
+ if(o.op.startsWith('bld')){rebuildBmap();if(typeof BASE!='undefined')BASE._cc=null;}
+ if(r.acc&&typeof accDirty=='function')accDirty();
+ if(o.op.startsWith('pet')&&typeof PETS!='undefined')PETS._g=null;
+ if(r.map&&typeof MAPCACHE!='undefined')MAPCACHE.clear();
+ if(r.ok)UI.toast('[운영자] '+r.msg,o.op=='tp'||o.op=='spawn'?'warn':'ok');return r;}
+/* 실시간 전용: 생물 소환·치우기 (생물은 저장되지 않는 RT.cre). 게임의 spawnCre로 만들어 포획·전투가 평소대로 된다 */
+ADMIN_OPS.cre_spawn=function(o){const c=COLL_BY_ID[o.sp];if(!c||!c.cre)return{ok:false,msg:'없는 생물이다'};const P=G.p,L=curL(),out=[];
+ for(let k=0;k<o.n;k++){let x=P.x,y=P.y;for(let t=0;t<40;t++){const a=Math.random()*Math.PI*2,d=(2+Math.random()*3)*TS,nx=P.x+Math.cos(a)*d,ny=P.y+Math.sin(a)*d;if(boxFree(nx,ny,4,'cre')){x=nx;y=ny;break;}}
+  const e=spawnCre(c,x,y);e.hp=Math.max(1,Math.round(e.sp.hp*o.hp/100));e.adminT=1;if(o.aggro){e.aggro=30;e.hurtT=4;}out.push(e);}
+ UI.toast(`[운영자] ${c.n} ${o.n}마리가 나타났다!`,'big');return{ok:true,msg:`${c.n} ${o.n}마리를 ${L.depth?'지하 '+L.depth+'층':'지상'}에 소환했다 (체력 ${o.hp}%${o.aggro?', 공격적':''})`,n:out.length};};
+ADMIN_OPS.cre_clear=function(o){const P=G.p,b=RT.cre.length;RT.cre=RT.cre.filter(e=>e.lk!=G.lk||Math.hypot(e.x-P.x,e.y-P.y)>o.r*TS);return{ok:true,msg:`주변 ${o.r}칸 안의 생물 ${b-RT.cre.length}마리를 치웠다`};};
+function netAdmin(m){if(!G||typeof m.op!='string')return;
+ if(m.op=='notice'){ADMIN_OPS.notice(m.a||{});return;}
+ let o;try{o=adminOps().check(Object.assign({},m.a&&typeof m.a=='object'?m.a:{},{op:m.op}));}catch(e){o='검사 실패: '+e.message;}
+ if(typeof o=='string'){if(m.id!=null)netSend({t:'adminAck',id:m.id,ok:false,msg:'게임이 거부했다: '+o,left:0,saved:false});return;}
+ let r;try{r=Object.prototype.hasOwnProperty.call(ADMIN_OPS,o.op)?ADMIN_OPS[o.op](o):adminLive(o);}catch(e){r={ok:false,msg:'처리 실패: '+e.message};}
  if(!r||m.id==null)return;UI.dirty();const code=NET.room&&NET.room.code;
  Promise.all([code?cloudSave('room:'+code,true):true,cloudSave('solo',true)]).then(v=>netSend({t:'adminAck',id:m.id,ok:r.ok,msg:r.msg,left:r.left|0,saved:v.every(Boolean)}));}
 /* 매 프레임: 내 위치 전송(10Hz), 월드 변경 비교(2Hz), 시간 동기 및 계정 자동 저장 */

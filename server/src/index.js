@@ -3,7 +3,8 @@
    - 클라우드 저장: 압축된 저장 파일을 슬롯별로 보관 (solo, room:코드)
    - 방: 방 코드마다 하나의 Room 객체가 같은 섬(시드)과 월드 변경, 접속자 위치를 중계 */
 import { DurableObject } from 'cloudflare:workers';
-import ITEM_LIST from '../../admin/items.json'; // node tools/gen_items.js 로 js/data.js에서 생성
+import CATALOG from '../../admin/catalog.json'; // node tools/gen_items.js 로 게임 스크립트에서 생성
+import AOPS_LIB from '../../js/adminops.js'; // 관리자 조작 검사·적용 (게임 클라이언트와 같은 코드)
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -27,9 +28,9 @@ async function hashPass(pass, saltHex) {
 
 /* ===== 관리자: 저장 파일 다루기 =====
    저장 = gzip(JSON). 타입 배열은 {__u8:base64} 그대로 두고 손대지 않는다 (클라이언트 js/net.js와 같은 형식). */
-const ITEM = Object.fromEntries(ITEM_LIST.map((i) => [i.id, i]));
-const TS = 16, DAY = 360, INV_LEN = 36;
-const LVLT = [0, 15, 40, 90, 170, 280, 430, 630, 900, 1250, 1700]; // js/game.js와 같게
+const AOPS = AOPS_LIB.create(CATALOG);
+const ITEM = AOPS.ITEM;
+const INV_LEN = 36;
 const STAT_KEYS = ['hp', 'hun', 'thi', 'fat', 'tmp']; // 0~100
 const SLOT_RE = /^(solo|room:[A-Z0-9]{5})$/;
 async function gunzipJSON(buf) {
@@ -39,93 +40,11 @@ async function gunzipJSON(buf) {
 async function gzipJSON(o) {
   return await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
 }
-const rlvl = (rp) => { let l = 0; for (let i = 0; i < LVLT.length; i++) if (rp >= LVLT[i]) l = i + 1; return l; };
 const int = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(+v) ? Math.trunc(+v) : NaN;
-/* 관리자 조작 검사: 허용된 것만, 숫자 범위 확인. 통과하면 정리된 조작을 돌려준다 */
-function checkOp(o) {
-  if (!o || typeof o !== 'object') return '조작 형식이 틀렸다';
-  switch (o.op) {
-    case 'give': {
-      const id = String(o.id || ''), n = int(o.n);
-      if (!ITEM[id]) return '없는 아이템 ID다: ' + id;
-      if (!(n >= 1 && n <= 9999)) return '개수는 1~9999다';
-      return { op: 'give', id, n };
-    }
-    case 'take': {
-      if (o.slot != null && o.slot !== '') {
-        const slot = int(o.slot);
-        if (!(slot >= 0 && slot < INV_LEN)) return '칸 번호는 0~35다';
-        return { op: 'take', slot };
-      }
-      const id = String(o.id || ''), n = int(o.n);
-      if (!ITEM[id]) return '없는 아이템 ID다: ' + id;
-      if (!(n >= 1 && n <= 99999)) return '개수는 1 이상이다';
-      return { op: 'take', id, n };
-    }
-    case 'clear': case 'heal': case 'spawn': return { op: o.op };
-    case 'set': {
-      const f = {}, src = o.f || {};
-      for (const k of STAT_KEYS) if (src[k] != null && src[k] !== '') { const v = int(src[k]); if (!(v >= 0 && v <= 100)) return k + ' 값은 0~100이다'; f[k] = v; }
-      if (src.sick != null && src.sick !== '') { const v = int(src.sick); if (!(v >= 0 && v <= 9999)) return 'sick 값이 틀렸다'; f.sick = v; }
-      if (src.rp != null && src.rp !== '') { const v = int(src.rp); if (!(v >= 0 && v <= 1e7)) return 'rp 값이 틀렸다'; f.rp = v; }
-      if (src.level != null && src.level !== '') { const v = int(src.level); if (!(v >= 0 && v <= LVLT.length)) return '레벨은 0~' + LVLT.length + '이다'; f.rp = v ? LVLT[v - 1] : 0; }
-      if (!Object.keys(f).length) return '바꿀 값이 없다';
-      return { op: 'set', f };
-    }
-  }
-  return '허용되지 않은 조작이다';
-}
-/* 가방에 넣기: 게임의 stackPut과 같은 규칙 (같은 것끼리 합치고 남은 칸에) */
-function stackPut(inv, cap, id, n) {
-  const it = ITEM[id], st = it.stack || 1;
-  for (let i = 0; i < cap && n > 0; i++) { const s = inv[i]; if (s && s.id === id && s.n < st) { const k = Math.min(n, st - s.n); if (it.perish) s.f = ((s.f ?? 1) * s.n + k) / (s.n + k); s.n += k; n -= k; } }
-  for (let i = 0; i < cap && n > 0; i++) if (!inv[i]) { const k = Math.min(n, st); inv[i] = it.perish ? { id, n: k, f: 1 } : { id, n: k }; n -= k; }
-  return n;
-}
-function applyOp(sv, o) {
-  const p = sv.p;
-  if (!p || typeof p !== 'object') throw new Error('저장에 플레이어 정보가 없다');
-  if (!Array.isArray(p.inv)) p.inv = Array(INV_LEN).fill(null);
-  while (p.inv.length < INV_LEN) p.inv.push(null);
-  const cap = Math.min(INV_LEN, p.cap | 0 || 24);
-  switch (o.op) {
-    case 'give': { const left = stackPut(p.inv, cap, o.id, o.n); return { ok: left < o.n, left, msg: left ? `${o.n - left}개 넣었다. ${left}개는 자리가 없다` : `${o.n}개 넣었다` }; }
-    case 'take': {
-      if (o.slot != null) { const s = p.inv[o.slot]; p.inv[o.slot] = null; return { ok: !!s, msg: s ? `${o.slot}번 칸 비웠다 (${s.id} ×${s.n})` : '빈 칸이다' }; }
-      let n = o.n;
-      for (let i = p.inv.length - 1; i >= 0 && n > 0; i--) { const s = p.inv[i]; if (s && s.id === o.id) { const k = Math.min(n, s.n); s.n -= k; n -= k; if (!s.n) p.inv[i] = null; } }
-      return { ok: n < o.n, msg: `${o.n - n}개 뺐다`, left: n };
-    }
-    case 'clear': p.inv = Array(INV_LEN).fill(null); p.sel = 0; return { ok: true, msg: '가방을 비웠다' };
-    case 'heal': Object.assign(p, { hp: 100, hun: 100, thi: 100, fat: 0, tmp: 50, sick: 0, dead: false }); return { ok: true, msg: '회복했다' };
-    case 'set': {
-      for (const k in o.f) if (k === 'rp') sv.rp = o.f.rp; else p[k] = o.f[k];
-      if (sv.rspent > sv.rp) sv.rspent = sv.rp;
-      return { ok: true, msg: '값을 바꿨다' };
-    }
-    case 'spawn': {
-      const start = sv.layers && sv.layers.s && sv.layers.s.meta && sv.layers.s.meta.start;
-      const sp = p.spawn || (start ? { lk: 's', x: start.x, y: start.y } : null);
-      if (!sp) return { ok: false, msg: '시작 지점을 찾지 못했다' };
-      sv.lk = sp.lk || 's'; p.x = sp.x * TS + 8; p.y = sp.y * TS + 14; p.dead = false; p.sleeping = false;
-      return { ok: true, msg: '부활 지점으로 옮겼다' };
-    }
-  }
-  throw new Error('허용되지 않은 조작');
-}
-function summarize(sv) {
-  const p = sv.p || {}, inv = Array.isArray(p.inv) ? p.inv : [];
-  const r = (v) => Math.round((+v || 0) * 10) / 10;
-  return {
-    day: Math.floor((+sv.time || 0) / DAY) + 1, seed: sv.seed, variant: sv.variant || '', hard: !!sv.hard, savedAt: sv.savedAt || 0,
-    lk: sv.lk || 's', tx: Math.floor((+p.x || 0) / TS), ty: Math.floor(((+p.y || 0) - 2) / TS), spawn: p.spawn || null,
-    hp: r(p.hp), hun: r(p.hun), thi: r(p.thi), fat: r(p.fat), tmp: r(p.tmp), sick: r(p.sick), dead: !!p.dead, cap: p.cap | 0 || 24,
-    inv: inv.map((s, i) => s && { i, id: s.id, name: ITEM[s.id] ? ITEM[s.id].name : '?' + s.id, n: s.n, f: s.f != null ? r(s.f * 100) : undefined }).filter(Boolean),
-    acc: p.acc || {}, pets: (sv.pets || []).map((x) => ({ id: x.id, name: x.name, sp: x.speciesId, level: x.level | 0, job: x.job || '', base: !!x.base })).slice(0, 100),
-    rp: +sv.rp || 0, rspent: +sv.rspent || 0, level: rlvl(+sv.rp || 0), techs: Object.keys(sv.techs || {}).length, dex: Object.keys(sv.dex || {}).length,
-    quests: Object.keys(sv.qdone || {}).length, blds: (sv.blds || []).length, room: sv.room || '',
-  };
-}
+/* 관리자 조작 검사·적용·요약: js/adminops.js (게임의 실시간 적용과 같은 규칙) */
+const checkOp = (o) => AOPS.check(o);
+const applyOp = (sv, o) => AOPS.apply(sv, o);
+const summarize = (sv) => AOPS.summarize(sv);
 /* 직접 편집(JSON): layers(지형)는 빼고 보여주고, 저장할 때 원래 layers를 그대로 쓴다 */
 function checkRaw(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return 'JSON 객체가 아니다';
@@ -236,6 +155,20 @@ async function kickAll(env, acc, name, why) {
   for (const code of await acc.presenceOf(name)) { try { n += await roomStub(env, code).adminKick(name, why); } catch {} }
   return n;
 }
+/* 조작 하나: 접속 중이면 게임에 실시간으로 (게임이 같은 규칙으로 다시 검사), 아니면 저장 파일을 고친다. 어느 쪽이든 쓰기 전에 백업 */
+async function runOp(env, acc, name, slot, op, allowLive) {
+  const online = await livePresence(env, acc, name);
+  const liveRoom = online.find((c) => slot === 'solo' || slot === 'room:' + c);
+  if (liveRoom && allowLive) {
+    await acc.backupSlot(name, slot, 'live:' + op.op);
+    const r = await roomStub(env, liveRoom).adminSend(name, op);
+    await acc.log('live_' + op.op, name, `${slot} @${liveRoom} ${JSON.stringify(op).slice(0, 300)} → ${r.ack ? r.ack.msg : '응답 없음'}`);
+    if (!r.delivered) return [{ error: '접속 중인 연결을 찾지 못했다' }, 409];
+    return [{ ok: !!(r.ack && r.ack.ok), live: true, room: liveRoom, ack: r.ack, msg: r.ack ? r.ack.msg : '보냈지만 응답이 없다 (게임이 멈췄을 수 있다)' }, 200];
+  }
+  if (AOPS.LIVE_ONLY.includes(op.op)) return [{ error: '접속 중이 아니다. 생물 소환·치우기는 게임에 접속해 있을 때만 된다' }, 409];
+  return await acc.adminEditSave(name, slot, op);
+}
 async function adminApi(req, env, acc, p, url, at) {
   const G = req.method === 'GET', P = req.method === 'POST';
   const body = P ? await req.json().catch(() => ({})) : {};
@@ -251,6 +184,7 @@ async function adminApi(req, env, acc, p, url, at) {
     if (p === '/api/admin/announcement' && G) return json({ announcement: await acc.getAnnouncement() });
     if (p === '/api/admin/announcement' && P) return json(...(await acc.setAnnouncement(body)));
     if (p === '/api/admin/logs' && G) return json({ logs: await acc.adminLogs() });
+    if (p === '/api/admin/catalog' && G) return json(CATALOG);
     /* --- 플레이어 --- */
     if (p === '/api/admin/player' && G) {
       const name = needName();
@@ -263,16 +197,32 @@ async function adminApi(req, env, acc, p, url, at) {
       const name = needName(), slot = needSlot(), op = checkOp(body.op);
       if (typeof op === 'string') return err(op);
       if (!(await acc.userExists(name))) return err('해당 계정을 찾을 수 없다', 404);
-      const online = await livePresence(env, acc, name);
-      const liveRoom = online.find((c) => slot === 'solo' || slot === 'room:' + c);
-      if (liveRoom && body.live !== false) {
-        await acc.backupSlot(name, slot, 'live:' + op.op);
-        const r = await roomStub(env, liveRoom).adminSend(name, op);
-        await acc.log('live_' + op.op, name, `${slot} @${liveRoom} ${JSON.stringify(op)} → ${r.ack ? r.ack.msg : '응답 없음'}`);
-        if (!r.delivered) return err('접속 중인 연결을 찾지 못했다', 409);
-        return json({ ok: !!(r.ack && r.ack.ok), live: true, room: liveRoom, ack: r.ack, msg: r.ack ? r.ack.msg : '보냈지만 응답이 없다 (게임이 멈췄을 수 있다)' });
+      const r = await runOp(env, acc, name, slot, op, body.live !== false);
+      return json(r[0], r[1]);
+    }
+    /* 여러 명에게 한꺼번에: target all = 모든 계정의 solo (접속 중이면 실시간), room = 그 방에 있는 사람 모두 (실시간) */
+    if (p === '/api/admin/bulk/op' && P) {
+      const op = checkOp(body.op);
+      if (typeof op === 'string') return err(op);
+      if (!AOPS.BULK_OPS.includes(op.op)) return err('이 조작은 한꺼번에 쓸 수 없다: ' + op.op);
+      const target = String(body.target || '');
+      let jobs = [];
+      if (target === 'room') {
+        const code = String(body.code || '');
+        if (!CODE_RE.test(code)) return err('방 코드가 틀렸다');
+        const info = await roomStub(env, code).info().catch(() => null);
+        if (!info || !info.players.length) return err('그 방에 접속한 사람이 없다', 404);
+        jobs = [...new Set(info.players)].map((n) => [n, 'room:' + code]);
+      } else if (target === 'all') {
+        jobs = (await acc.usersWithSlot('solo')).map((n) => [n, 'solo']);
+      } else return err('target은 all 또는 room이다');
+      const out = [];
+      for (const [n, slot] of jobs.slice(0, 500)) {
+        try { const r = await runOp(env, acc, n, slot, op, true); out.push({ name: n, slot, ok: !!r[0].ok, live: !!r[0].live, msg: r[0].msg || r[0].error || '' }); }
+        catch (e) { out.push({ name: n, slot, ok: false, msg: '실패: ' + (e && e.message) }); }
       }
-      return json(...(await acc.adminEditSave(name, slot, op)));
+      await acc.log('bulk_' + op.op, target === 'room' ? 'room:' + body.code : 'all', `${out.filter((x) => x.ok).length}/${out.length}명 ${JSON.stringify(op).slice(0, 300)}`);
+      return json({ ok: true, n: out.length, done: out.filter((x) => x.ok).length, results: out });
     }
     if (p === '/api/admin/save/raw' && G) {
       const name = needName(), slot = needSlot();
@@ -467,6 +417,7 @@ export class Accounts extends DurableObject {
   }
   async adminLogs() { return this.sql.exec('SELECT action,target,detail,at FROM admin_logs ORDER BY id DESC LIMIT 200').toArray(); }
   /* ----- 관리자: 플레이어 · 저장 ----- */
+  usersWithSlot(slot) { return this.sql.exec('SELECT name FROM saves WHERE slot=? ORDER BY at DESC LIMIT 500', slot).toArray().map((r) => r.name); }
   userExists(name) { return this.sql.exec('SELECT 1 FROM users WHERE name=?', String(name)).toArray().length > 0; }
   async adminPlayer(name) {
     const u = this.sql.exec('SELECT u.name,u.at,b.reason,b.at AS bat FROM users u LEFT JOIN bans b ON b.name=u.name WHERE u.name=?', name).toArray()[0];
@@ -506,8 +457,9 @@ export class Accounts extends DurableObject {
     const sv = await this.loadSlot(name, slot);
     if (!sv) return [{ error: '이 슬롯에 저장이 없다' }, 404];
     const r = applyOp(sv, op);
+    if (!r.ok) { this.log('save_' + op.op, name, `${slot} ${JSON.stringify(op).slice(0, 300)} → 바뀐 것 없음: ${r.msg}`); return [{ ok: false, live: false, msg: r.msg, summary: summarize(sv) }, 200]; }
     await this.writeSave(name, slot, sv, 'edit:' + op.op);
-    this.log('save_' + op.op, name, `${slot} ${JSON.stringify(op)} → ${r.msg}`);
+    this.log('save_' + op.op, name, `${slot} ${JSON.stringify(op).slice(0, 300)} → ${r.msg}`);
     return [{ ok: r.ok, live: false, msg: r.msg, summary: summarize(sv) }, 200];
   }
   async adminRawGet(name, slot) {

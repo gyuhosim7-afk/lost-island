@@ -39,3 +39,20 @@ details{margin-top:18px}summary{cursor:pointer;color:var(--muted);min-height:32p
 textarea.raw{min-height:320px;font:12px/1.4 ui-monospace,monospace;white-space:pre}
 .bk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #253542;font-size:12px}
 @media(max-width:760px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.setForm{grid-template-columns:repeat(2,1fr)}}
+/* ----- 탭 · 목록 (전권 관리) ----- */
+select{display:block;width:100%;margin-top:4px;padding:8px 10px;min-height:36px;border-radius:9px;border:1px solid var(--line);background:#09121a;color:var(--text);font:inherit}
+.row select{width:auto;display:inline-block;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tabs button{background:#16232e;color:var(--muted);font-weight:700;min-height:36px}
+.tabs button.on{background:var(--accent);color:#071510}
+.opmsg{min-height:20px;font-size:13px;color:#f0c048}
+.list{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow:auto}
+.list.small{max-height:220px;font-size:12px}
+.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#0d1720;border:1px solid #1f2f3c;border-radius:8px;padding:6px 9px;font-size:13px}
+.lrow b{min-width:90px}.lrow .grow{flex:1 1 160px;color:var(--muted);font-size:12px}
+.lrow input,.lrow select{display:inline-block;width:72px;margin:0;padding:5px 7px;min-height:32px}
+.lrow.done{border-color:#2d5a4a}.lrow.cur{border-color:#f0c048}
+.accs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.item.on{box-shadow:inset 0 0 0 1px var(--accent)}.item.sel{box-shadow:inset 0 0 0 2px #f0c048}
+label.chk{display:flex;align-items:center;gap:6px}label.chk input{width:auto;margin:0}
+.bulkPanel{margin-top:16px}
