@@ -21,6 +21,7 @@ addEventListener('keydown',e=>{if(!G||e.target.tagName=='INPUT')return;initAudio
  if(UI.tab)return;
  if(/^Digit[1-8]$/.test(k)){G.p.sel=+k[5]-1;UI.dirty();}
  if(k=='Space'||k=='KeyJ'){if(!e.repeat)useSel();e.preventDefault();}
+ if(k=='KeyE'&&e.shiftKey){if(!e.repeat&&!UI.tab&&!RT.place){const tg=findTarget();if(tg.bld)UI.pickupBld(tg.bld);else UI.toast('옮길 건물 가까이에서 Shift+E를 누르세요');}e.preventDefault();return;}
  if(k=='KeyE'||k=='KeyF'){if(!e.repeat)interact();}
  if(k=='KeyQ'){const s=INV.sel();if(s){INV.remove(s.id,1);dropItem(s.id,1);RT.drops[RT.drops.length-1].t=RT.time+1;}}});
 addEventListener('keyup',e=>{RT.keys[e.code]=false;});
