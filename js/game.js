@@ -164,7 +164,7 @@ const bodyC=()=>(36.5+(G.p.tmp-50)*.06).toFixed(1);
 function survival(dt,sleeping){const p=G.p,run=p.anim=='run',k=sleeping?.3:1,hot=p.tmp>70?1.8:1,A=accStats();
  p.hun=clamp(p.hun-dt*.16*k*(run?1.5:1)*(1-A.hun),0,100);p.thi=clamp(p.thi-dt*.26*k*hot*(run?1.4:1)*(1-A.thi),0,100);
  if(!sleeping)p.fat=clamp(p.fat+dt*(run?.07:.035)*(1-A.fat),0,100);
- let target=clamp(50+(envTemp()-20)*1.7,0,100);target+=(50-target)*A.warm;p.tmp+=(target-p.tmp)*Math.min(1,dt*.05);
+ let target=clamp(50+(envTemp()-20)*1.7,0,100);target+=(50-target)*A.warm;p.tmp+=(target-p.tmp)*Math.min(1,dt*(target<p.tmp?.015:.05));
  let dh=0;if(p.hun>35&&p.thi>30&&p.tmp>25&&p.tmp<75)dh+=.5*(sleeping?2:1);if(p.hun<=0)dh-=.6;if(p.thi<=0)dh-=.9;if(p.tmp<18)dh-=p.tmp<6?1.3:.5;if(p.tmp>84)dh-=.5;if(p.sick>0){p.sick-=dt;dh-=.25;}dh+=A.hpReg;
  p.hp=clamp(p.hp+dh*dt,0,100);if(p.hp<=0)die();}
 function speedMul(){const p=G.p;let m=1+accStats().spd;if(p.thi<20)m*=.8;if(p.fat>75)m*=.82;if(p.hun<10)m*=.9;const L=curL(),[tx,ty]=pTile(),t=L.tile(tx,ty);if((t==T.WATER||t==T.POND)&&!(G.lk=='s'&&bldOnWater(tx,ty)))m*=.55;if(t==T.SNOW||t==T.SWAMP)m*=.88;if(t==T.PATH||(bldAt(tx,ty)&&BLD[bldAt(tx,ty).t].tile))m*=1.15;return m;}
