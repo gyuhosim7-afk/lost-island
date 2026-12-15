@@ -14,10 +14,12 @@ function netLogout(){NET.token='';NET.name='';localStorage.removeItem('li_token'
 /* 저장 묶기: 타입 배열은 base64로, 전체는 gzip */
 const b64e=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
 const b64d=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
-async function packSave(){const j=JSON.stringify(serialize(),(k,v)=>v instanceof Uint8Array?{__u8:b64e(v)}:v);return await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();}
+async function packSnapshot(snapshot){const j=JSON.stringify(snapshot,(k,v)=>v instanceof Uint8Array?{__u8:b64e(v)}:v);return await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();}
+async function packSave(){return packSnapshot(serialize());}
 async function unpackSave(buf){const j=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(j,(k,v)=>v&&v.__u8!=null?b64d(v.__u8):v);}
-async function cloudSave(slot,quiet){if(!NET.token||!G)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSave()});if(!quiet)UI.toast('클라우드에 저장했습니다','ok');return true;}
- catch(e){if(!quiet)UI.toast('클라우드 저장 실패: '+e.message,'warn');return false;}}
+async function cloudSaveSnapshot(snapshot,slot,quiet){if(!NET.token||!snapshot)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSnapshot(snapshot)});if(!quiet)UI.toast('계정에 저장했습니다','ok');return true;}catch(e){if(!quiet)UI.toast('계정 저장 실패: '+e.message,'warn');return false;}}
+async function cloudSave(slot,quiet){if(!NET.token||!G)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSave()});if(!quiet)UI.toast('계정에 저장했습니다','ok');return true;}
+ catch(e){if(!quiet)UI.toast('계정 저장 실패: '+e.message,'warn');return false;}}
 async function cloudLoad(slot){try{const r=await api('/api/save?slot='+encodeURIComponent(slot));if(r.status==204)return null;return await unpackSave(await r.arrayBuffer());}catch(e){if(e.status==404)return null;throw e;}}
 /* ---------- 함께하기 ---------- */
 async function roomCreate(){const r=await api('/api/room/new',{method:'POST'});return await r.json();}
@@ -57,15 +59,15 @@ function netMsg(m){if(!G)return;switch(m.t){
  case'clock':{if(NET.leader)break;if(Math.abs(G.time-m.time)>3)G.time=m.time;if(m.weather)G.weather=m.weather;if(m.ev)G.ev.active=m.ev;break;}
  case'chat':{NET.chat.push({name:m.name,s:m.s,t:RT.time});if(NET.chat.length>30)NET.chat.shift();const p=NET.peers[m.id];if(p){p.say=m.s;p.sayT=RT.time;}else if(m.name==NET.name){RT.say=m.s;RT.sayT=RT.time;}
   UI.toast(`${m.name}: ${m.s}`,'chat');break;}}}
-/* 매 프레임: 내 위치 전송(10Hz), 월드 변경 비교(2Hz), 시간 동기(리더, 3초), 클라우드 저장(3분) */
+/* 매 프레임: 내 위치 전송(10Hz), 월드 변경 비교(2Hz), 시간 동기 및 계정 자동 저장 */
 function netTick(dt){if(!G)return;
- if(!NET.room){if(NET.token&&!G.hard){NET.cloudT+=dt;if(NET.cloudT>180){NET.cloudT=0;cloudSave('solo',true);}}return;}
+ if(!NET.room){if(NET.token&&!G.hard){NET.cloudT+=dt;if(NET.cloudT>15){NET.cloudT=0;cloudSave('solo',true);}}return;}
  for(const id in NET.peers){const p=NET.peers[id];const k=Math.min(1,dt*12);p.rx+=(p.x-p.rx)*k;p.ry+=(p.y-p.ry)*k;}
  if(!NET.ws)return;const P=G.p;
  NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();netSend({t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)});}
  NET.diffT-=dt;if(NET.diffT<=0){NET.diffT=.5;netDiff();}
  if(NET.leader){NET.clockT-=dt;if(NET.clockT<=0){NET.clockT=3;netSend({t:'clock',time:G.time,weather:G.weather,ev:G.ev.active});}}
- NET.cloudT+=dt;if(NET.cloudT>120){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);}}
+ NET.cloudT+=dt;if(NET.cloudT>30){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);}}
 function netDiff(){const l=[];for(const k in G.layers){const L=G.layers[k];let sh=NET.shadow[k];if(!sh){applyPending(k);NET.shadow[k]=L.o.slice();continue;}
   const o=L.o;for(let i=0;i<o.length;i++)if(o[i]!==sh[i]){sh[i]=o[i];l.push([objKey(k,i),o[i]]);}}
  for(let i=0;i<l.length;i+=1500)netSend({t:'obj',l:l.slice(i,i+1500)});
@@ -88,18 +90,35 @@ function openChat(){if(!NET.room)return false;let el=$('#chatin');if(!el){el=doc
 /* 방 정보 표시 (미니맵 아래) */
 function roomBadge(){let el=$('#roombadge');if(!NET.room){if(el)el.remove();return;}if(!el){el=document.createElement('div');el.id='roombadge';$('#game-ui').appendChild(el);}
  const names=[NET.name,...Object.values(NET.peers).map(p=>p.name)];el.innerHTML=`<b>방 ${NET.room.code}</b> ${NET.ws?'':'<span class="warn">연결 끊김</span>'}<br>${names.map(esc).join(', ')}<br><small>Enter: 채팅</small>`;}
-/* 시작 화면: 온라인 패널 */
+/* 시작 화면: 로그인하면 계정 저장을 자동으로 복구 */
+async function restoreAccountSave(){
+ const cloud=await cloudLoad('solo');
+ const local=await loadSave();
+ const cloudAt=cloud&&(+cloud.savedAt||0),localAt=local&&(+local.savedAt||0);
+ if(cloud&&(!local||cloudAt>=localAt)){
+  G=restore(cloud);beginGame();UI.toast(`계정 저장을 불러왔습니다 (${gDay()+1}일차)`,'ok');return true;
+ }
+ if(local){
+  G=restore(local);beginGame();
+  const ok=await cloudSaveSnapshot(local,'solo',true);
+  UI.toast(ok?'기기 저장을 계정에 동기화했습니다.':'기기 저장을 불러왔습니다. 계정 동기화에 실패했습니다.','warn');return true;
+ }
+ return false;
+}
 function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.innerHTML='';return;}
  const msg=t=>{const m=box.querySelector('.omsg');if(m)m.textContent=t;};
- if(!NET.token){box.innerHTML=`<div class="osub">온라인 (클라우드 저장 · 친구와 함께)</div><div class="orow"><input id="o-name" placeholder="닉네임" maxlength="12"><input id="o-pass" type="password" placeholder="비밀번호" maxlength="64"></div>
-  <div class="orow"><button id="o-login">로그인</button><button id="o-reg">처음이에요 (가입)</button></div><div class="omsg"></div>`;
-  const go=kind=>async()=>{msg('잠시만요...');try{await netAuth(kind,$('#o-name').value.trim(),$('#o-pass').value);onlineUI();}catch(e){msg(e.message);}};
+ if(!NET.token){box.innerHTML=`<div class="osub">계정 로그인 · 진행 상황 자동 저장</div><div class="orow"><input id="o-name" placeholder="닉네임" maxlength="12"><input id="o-pass" type="password" placeholder="비밀번호" maxlength="64"></div>
+  <div class="orow"><button id="o-login">로그인</button><button id="o-reg">처음이에요 (가입)</button></div><div class="omsg"></div>
+  <p class="dim">로그인하면 계정에 저장된 모험을 자동으로 불러옵니다.</p>`;
+  const go=kind=>async()=>{const name=$('#o-name').value.trim(),pass=$('#o-pass').value;if(!name||!pass){msg('닉네임과 비밀번호를 입력하세요.');return;}msg('로그인 중...');$('#o-login').disabled=$('#o-reg').disabled=true;
+   try{await netAuth(kind,name,pass);onlineUI();msg('계정 저장을 확인하는 중...');const found=await restoreAccountSave();if(!found)msg('계정에 저장된 모험이 없습니다. 새 게임을 시작하면 이 계정에 자동 저장됩니다.');}
+   catch(e){msg(e.message);$('#o-login').disabled=$('#o-reg').disabled=false;}};
   $('#o-login').onclick=go('login');$('#o-reg').onclick=go('register');return;}
- box.innerHTML=`<div class="osub">온라인 · <b>${esc(NET.name)}</b> 님 <button class="mini" id="o-out">로그아웃</button></div>
-  <button id="o-cloud" class="big">클라우드에서 이어하기</button>
+ box.innerHTML=`<div class="osub">계정 연결됨 · <b>${esc(NET.name)}</b> <button class="mini" id="o-out">로그아웃</button></div>
+  <p class="dim">진행 상황은 이 계정에 자동 저장됩니다. 다른 기기에서도 같은 계정으로 로그인하면 이어할 수 있습니다.</p>
   <div class="orow"><button id="o-new">방 만들기</button><input id="o-code" placeholder="방 코드" maxlength="5"><button id="o-join">참가</button></div><div class="omsg"></div>`;
- $('#o-out').onclick=()=>{netLogout();onlineUI();};
- $('#o-cloud').onclick=async()=>{initAudio();msg('불러오는 중...');try{const sv=await cloudLoad('solo');if(!sv){msg('클라우드에 저장된 게임이 없습니다. 게임 중 설정 → 클라우드 저장을 눌러 올려두세요.');return;}G=restore(sv);beginGame();UI.toast(`클라우드에서 불러왔습니다 (${gDay()+1}일차)`,'ok');}catch(e){msg(e.message);}};
+ $('#o-out').onclick=()=>{if(G)saveGame(false);netLogout();onlineUI();};
  const join=async code=>{initAudio();msg('섬으로 가는 중...');try{await roomJoin(code);}catch(e){NET.room=null;msg(e.message);}};
  $('#o-new').onclick=async()=>{msg('방을 만드는 중...');try{const r=await roomCreate();await join(r.code);UI.toast(`방 코드 ${r.code} — 친구에게 알려주세요!`,'big');}catch(e){msg(e.message);}};
- $('#o-join').onclick=()=>{const c=$('#o-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){msg('방 코드 5자리를 입력하세요');return;}join(c);};}
+ $('#o-join').onclick=()=>{const code=$('#o-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){msg('방 코드 5자리를 입력하세요');return;}join(code);};
+}
