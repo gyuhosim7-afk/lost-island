@@ -57,7 +57,8 @@ export default {
       // 이하 로그인 필요
       const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '') || url.searchParams.get('token') || '';
       const name = tok ? await acc.who(tok) : null;
-      if (!name) return err('로그인이 필요합니다', 401);\n      if (await acc.isBanned(name)) return err('이 계정은 이용이 제한되었습니다', 403);
+      if (!name) return err('로그인이 필요합니다', 401);
+      if (await acc.isBanned(name)) return err('이 계정은 이용이 제한되었습니다', 403);
       const slot = url.searchParams.get('slot') || 'solo';
       if (!/^(solo|room:[A-Z0-9]{5})$/.test(slot)) return err('잘못된 슬롯');
       if (p === '/api/save' && req.method === 'GET') {
@@ -108,7 +109,12 @@ export class Accounts extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, salt TEXT, hash TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS tokens(token TEXT PRIMARY KEY, name TEXT, at INTEGER);
-      CREATE TABLE IF NOT EXISTS saves(name TEXT, slot TEXT, data BLOB, at INTEGER, PRIMARY KEY(name,slot));\n      CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, hash TEXT, created INTEGER);\n      CREATE TABLE IF NOT EXISTS admin_tokens(token TEXT PRIMARY KEY, at INTEGER);\n      CREATE TABLE IF NOT EXISTS bans(name TEXT PRIMARY KEY, reason TEXT, at INTEGER);\n      CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY CHECK(id=1), message TEXT, at INTEGER);\n      CREATE TABLE IF NOT EXISTS admin_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, target TEXT, detail TEXT, at INTEGER);`);
+      CREATE TABLE IF NOT EXISTS saves(name TEXT, slot TEXT, data BLOB, at INTEGER, PRIMARY KEY(name,slot));
+      CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, hash TEXT, created INTEGER);
+      CREATE TABLE IF NOT EXISTS admin_tokens(token TEXT PRIMARY KEY, at INTEGER);
+      CREATE TABLE IF NOT EXISTS bans(name TEXT PRIMARY KEY, reason TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY CHECK(id=1), message TEXT, at INTEGER);
+      CREATE TABLE IF NOT EXISTS admin_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, target TEXT, detail TEXT, at INTEGER);`);
   }
   async register({ name, pass }) {
     name = String(name || '').trim();
@@ -122,7 +128,8 @@ export class Accounts extends DurableObject {
   }
   async login({ name, pass }) {
     name = String(name || '').trim();
-    if (this.isBanned(name)) return [{ error: '이 계정은 이용이 제한되었습니다' }, 403];\n    const u = this.sql.exec('SELECT salt,hash FROM users WHERE name=?', name).toArray()[0];
+    if (this.isBanned(name)) return [{ error: '이 계정은 이용이 제한되었습니다' }, 403];
+    const u = this.sql.exec('SELECT salt,hash FROM users WHERE name=?', name).toArray()[0];
     if (!u || (await hashPass(String(pass || ''), u.salt)) !== u.hash) return [{ error: '닉네임 또는 비밀번호가 틀렸습니다' }, 401];
     return [{ token: this.newToken(name), name }, 200];
   }
