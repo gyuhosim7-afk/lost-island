@@ -34,10 +34,30 @@ export default {
       if (p === '/' || p === '/api/health') return json({ ok: true, name: 'lost-island-server' });
       if (p === '/api/register' && req.method === 'POST') return json(...(await acc.register(await req.json())));
       if (p === '/api/login' && req.method === 'POST') return json(...(await acc.login(await req.json())));
+      // 관리자 전용 API: 일반 게임 계정 토큰과 완전히 분리
+      if (p === '/api/admin/setup' && req.method === 'POST') {
+        if (!env.MASTER_SETUP_KEY) return err('서버 관리자 초기 설정 키가 등록되지 않았습니다', 503);
+        const d = await req.json();
+        return json(...(await acc.adminSetup(d, env.MASTER_SETUP_KEY)));
+      }
+      if (p === '/api/admin/login' && req.method === 'POST') return json(...(await acc.adminLogin(await req.json())));
+      if (p.startsWith('/api/admin/')) {
+        const at = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+        if (!at || !(await acc.adminWho(at))) return err('관리자 로그인이 필요합니다', 401);
+        if (p === '/api/admin/logout' && req.method === 'POST') { await acc.adminLogout(at); return json({ok:true}); }
+        if (p === '/api/admin/overview' && req.method === 'GET') return json(await acc.adminOverview());
+        if (p === '/api/admin/users' && req.method === 'GET') return json({users: await acc.adminUsers()});
+        if (p === '/api/admin/ban' && req.method === 'POST') return json(...(await acc.adminBan(await req.json())));
+        if (p === '/api/admin/unban' && req.method === 'POST') return json(...(await acc.adminUnban(await req.json())));
+        if (p === '/api/admin/announcement' && req.method === 'GET') return json({announcement: await acc.getAnnouncement()});
+        if (p === '/api/admin/announcement' && req.method === 'POST') return json(...(await acc.setAnnouncement(await req.json())));
+        if (p === '/api/admin/logs' && req.method === 'GET') return json({logs: await acc.adminLogs()});
+        return err('없는 관리자 API 주소입니다', 404);
+      }
       // 이하 로그인 필요
       const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '') || url.searchParams.get('token') || '';
       const name = tok ? await acc.who(tok) : null;
-      if (!name) return err('로그인이 필요합니다', 401);
+      if (!name) return err('로그인이 필요합니다', 401);\n      if (await acc.isBanned(name)) return err('이 계정은 이용이 제한되었습니다', 403);
       const slot = url.searchParams.get('slot') || 'solo';
       if (!/^(solo|room:[A-Z0-9]{5})$/.test(slot)) return err('잘못된 슬롯');
       if (p === '/api/save' && req.method === 'GET') {
@@ -88,7 +108,7 @@ export class Accounts extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, salt TEXT, hash TEXT, at INTEGER);
       CREATE TABLE IF NOT EXISTS tokens(token TEXT PRIMARY KEY, name TEXT, at INTEGER);
-      CREATE TABLE IF NOT EXISTS saves(name TEXT, slot TEXT, data BLOB, at INTEGER, PRIMARY KEY(name,slot));`);
+      CREATE TABLE IF NOT EXISTS saves(name TEXT, slot TEXT, data BLOB, at INTEGER, PRIMARY KEY(name,slot));\n      CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, hash TEXT, created INTEGER);\n      CREATE TABLE IF NOT EXISTS admin_tokens(token TEXT PRIMARY KEY, at INTEGER);\n      CREATE TABLE IF NOT EXISTS bans(name TEXT PRIMARY KEY, reason TEXT, at INTEGER);\n      CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY CHECK(id=1), message TEXT, at INTEGER);\n      CREATE TABLE IF NOT EXISTS admin_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, target TEXT, detail TEXT, at INTEGER);`);
   }
   async register({ name, pass }) {
     name = String(name || '').trim();
@@ -102,10 +122,68 @@ export class Accounts extends DurableObject {
   }
   async login({ name, pass }) {
     name = String(name || '').trim();
-    const u = this.sql.exec('SELECT salt,hash FROM users WHERE name=?', name).toArray()[0];
+    if (this.isBanned(name)) return [{ error: '이 계정은 이용이 제한되었습니다' }, 403];\n    const u = this.sql.exec('SELECT salt,hash FROM users WHERE name=?', name).toArray()[0];
     if (!u || (await hashPass(String(pass || ''), u.salt)) !== u.hash) return [{ error: '닉네임 또는 비밀번호가 틀렸습니다' }, 401];
     return [{ token: this.newToken(name), name }, 200];
   }
+  isBanned(name) {
+    return this.sql.exec('SELECT 1 FROM bans WHERE name=?', String(name)).toArray().length > 0;
+  }
+  async adminSetup(d, setupKey) {
+    if (this.sql.exec('SELECT 1 FROM admins WHERE id=1').toArray().length) return [{error:'관리자 초기 설정은 이미 완료되었습니다'},409];
+    if (String(d.setupKey || '') !== String(setupKey)) return [{error:'초기 설정 키가 올바르지 않습니다'},403];
+    const pass=String(d.pass || '');
+    if (pass.length < 12 || pass.length > 128) return [{error:'관리자 비밀번호는 12~128자로 설정하세요'},400];
+    const salt=rand(16);
+    this.sql.exec('INSERT INTO admins(id,salt,hash,created) VALUES(1,?,?,?)',salt,await hashPass(pass,salt),Date.now());
+    this.log('admin_setup','master','초기 관리자 생성');
+    return [{ok:true},200];
+  }
+  async adminLogin(d) {
+    const a=this.sql.exec('SELECT salt,hash FROM admins WHERE id=1').toArray()[0];
+    if (!a || (await hashPass(String(d.pass || ''),a.salt)) !== a.hash) return [{error:'관리자 비밀번호가 올바르지 않습니다'},401];
+    const token=rand(32);
+    this.sql.exec('INSERT INTO admin_tokens VALUES(?,?)',token,Date.now());
+    return [{token},200];
+  }
+  async adminWho(token) { return this.sql.exec('SELECT 1 FROM admin_tokens WHERE token=?',String(token)).toArray().length>0; }
+  async adminLogout(token) { this.sql.exec('DELETE FROM admin_tokens WHERE token=?',String(token)); }
+  log(action,target,detail) { this.sql.exec('INSERT INTO admin_logs(action,target,detail,at) VALUES(?,?,?,?)',action,String(target||''),String(detail||'').slice(0,500),Date.now()); }
+  async adminOverview() {
+    const users=this.sql.exec('SELECT COUNT(*) AS n FROM users').toArray()[0].n;
+    const saves=this.sql.exec('SELECT COUNT(*) AS n FROM saves').toArray()[0].n;
+    const bans=this.sql.exec('SELECT COUNT(*) AS n FROM bans').toArray()[0].n;
+    const latest=this.sql.exec('SELECT name,at FROM users ORDER BY at DESC LIMIT 1').toArray()[0] || null;
+    return {users,saves,bans,latest,announcement:await this.getAnnouncement()};
+  }
+  async adminUsers() {
+    return this.sql.exec('SELECT u.name,u.at,COUNT(s.slot) AS saves,CASE WHEN b.name IS NULL THEN 0 ELSE 1 END AS banned,b.reason FROM users u LEFT JOIN saves s ON s.name=u.name LEFT JOIN bans b ON b.name=u.name GROUP BY u.name ORDER BY u.at DESC LIMIT 500').toArray();
+  }
+  async adminBan(d) {
+    const name=String(d.name||'').trim(), reason=String(d.reason||'관리자 조치').slice(0,200);
+    if (!this.sql.exec('SELECT 1 FROM users WHERE name=?',name).toArray().length) return [{error:'해당 계정을 찾을 수 없습니다'},404];
+    this.sql.exec('INSERT OR REPLACE INTO bans VALUES(?,?,?)',name,reason,Date.now());
+    this.sql.exec('DELETE FROM tokens WHERE name=?',name);
+    this.log('ban',name,reason);
+    return [{ok:true},200];
+  }
+  async adminUnban(d) {
+    const name=String(d.name||'').trim();
+    this.sql.exec('DELETE FROM bans WHERE name=?',name);
+    this.log('unban',name,'이용 제한 해제');
+    return [{ok:true},200];
+  }
+  async getAnnouncement() {
+    const r=this.sql.exec('SELECT message,at FROM announcements WHERE id=1').toArray()[0];
+    return r || {message:'',at:0};
+  }
+  async setAnnouncement(d) {
+    const message=String(d.message||'').slice(0,500);
+    this.sql.exec('INSERT OR REPLACE INTO announcements VALUES(1,?,?)',message,Date.now());
+    this.log('announcement','all',message);
+    return [{ok:true},200];
+  }
+  async adminLogs() { return this.sql.exec('SELECT action,target,detail,at FROM admin_logs ORDER BY id DESC LIMIT 100').toArray(); }
   newToken(name) {
     const t = rand(24);
     this.sql.exec('INSERT INTO tokens VALUES(?,?,?)', t, name, Date.now());

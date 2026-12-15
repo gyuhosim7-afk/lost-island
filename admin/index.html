@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>LOST ISLAND · MASTER CONTROL</title><link rel="stylesheet" href="./admin.css"></head>
+<body><div class="ambient"></div><main class="shell">
+<header><a class="brand" href="../">LOST ISLAND <span>MASTER CONTROL</span></a><span class="status"><i></i> SERVER CONSOLE</span></header>
+<section id="auth" class="auth panel"><div class="eyebrow">OWNER ACCESS / PRIVATE CONSOLE</div><h1 id="authTitle">관리자 로그인</h1><p id="authDesc">게임 계정과 별도로 사용하는 마스터 비밀번호를 입력하세요.</p>
+<form id="authForm"><label id="setupKeyWrap" class="hidden">초기 설정 키<input id="setupKey" type="password" autocomplete="off"></label><label>마스터 비밀번호<input id="adminPass" type="password" minlength="12" maxlength="128" required autocomplete="current-password"></label><button id="authSubmit">관리자 로그인</button></form><button id="setupMode" class="textBtn">최초 관리자 등록</button><p id="authError" class="error"></p></section>
+<section id="dashboard" class="hidden">
+<div class="welcome"><div><div class="eyebrow">CONTROL CENTER / OWNER</div><h1>섬 운영 대시보드</h1><p>게임 플레이 계정 <b>gyukatchu</b>는 그대로 유지됩니다.</p></div><button id="logout" class="secondary">로그아웃</button></div>
+<div class="stats"><article class="panel"><small>전체 계정</small><strong id="statUsers">—</strong></article><article class="panel"><small>저장 슬롯</small><strong id="statSaves">—</strong></article><article class="panel"><small>이용 제한</small><strong id="statBans">—</strong></article></div>
+<div class="grid"><section class="panel"><div class="sectionHead"><div><div class="eyebrow">PLAYER DATABASE</div><h2>플레이어 관리</h2></div><button id="refresh" class="secondary">새로고침</button></div><div class="tableWrap"><table><thead><tr><th>닉네임</th><th>가입일</th><th>저장</th><th>상태</th><th>관리</th></tr></thead><tbody id="users"></tbody></table></div></section>
+<section class="panel"><div class="eyebrow">GLOBAL MESSAGE</div><h2>전체 공지</h2><textarea id="announcement" maxlength="500" placeholder="모든 플레이어에게 표시할 공지"></textarea><button id="saveAnnouncement">공지 게시</button><p class="hint">최대 500자 · 빈 내용으로 저장하면 공지가 지워집니다.</p></section>
+<section class="panel"><div class="eyebrow">SECURITY / AUDIT</div><h2>관리 기록</h2><div id="logs" class="logs"></div></section></div>
+</section><footer>LOST ISLAND ADMIN · 접근 권한이 있는 운영자만 사용하세요.</footer></main><script src="./admin.js"></script></body></html>
