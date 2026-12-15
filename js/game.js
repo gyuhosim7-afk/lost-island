@@ -7,6 +7,7 @@ const RW=[100,48,22,10.5,5,2,.8];
 function newState(seed,variant){
  return{v:1,seed,variant,layers:{},lk:'s',time:DAY*.31,
   p:{x:0,y:0,dir:0,anim:'idle',af:0,hp:100,hun:85,thi:85,tmp:50,fat:10,inv:Array(36).fill(null),cap:24,sel:0,bag:false,spawn:null,sick:0},
+  pets:[],petSeq:1,
   blds:[],blk:{},nextB:1,farms:{},dex:{},techs:{},rp:0,rspent:0,flags:{},qdone:{},visited:{},weather:{k:'clear',until:DAY*.6,forced:0},
   ev:{next:DAY*.5,active:[],last:[]},markers:[],claimed:{},events:0};}
 const curL=()=>G.layers[G.lk];
