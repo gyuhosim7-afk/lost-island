@@ -50,11 +50,12 @@ function petsTick(dt){
  if(!G||!G.pets)return;
  for(const p of G.pets){
   const c=COLL_BY_ID[p.speciesId];if(!c||!c.cre)continue;
-  if(p.follow&&p.lk==G.lk&&!G.p.dead){
+  if(p.follow&&!G.p.dead){
+   if(p.lk!=G.lk){p.lk=G.lk;p.x=G.p.x-14;p.y=G.p.y+10;}
    const dx=G.p.x-p.x,dy=G.p.y-p.y,d=Math.hypot(dx,dy);
    if(d>30){const sp=Math.min(d-22,Math.max(0,c.cre.spd*22))*dt, vx=dx/d*sp,vy=dy/d*sp;moveEnt(p,vx,vy,Math.max(3,c.cre.W*.18),'cre');p.dir=Math.abs(vx)>Math.abs(vy)?(vx<0?1:3):(vy<0?2:0);p.ft=(p.ft||0)+dt*7;p.f=Math.floor(p.ft)%2;}
   }
-  if(p.task&&p.task!='idle'&&G.lk=='s'&&G.blds.length){
+  if(p.task&&p.task!='idle'&&G.blds.length){
    p.workT=(p.workT||0)+dt;
    if(p.workT>=35){p.workT=0;const bonus=Math.min(2,Math.floor((p.level||1)/5));
     if(p.task=='logging'){INV.add('wood',2+bonus);if(Math.random()<.35)INV.add('fiber',1);}
