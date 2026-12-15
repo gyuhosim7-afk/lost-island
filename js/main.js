@@ -12,7 +12,7 @@ function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){tr
  if(G){CX.setTransform(1,0,0,1,0,0);drawFloats();}fpsA+=dt;fpsN++;if(fpsA>1){FPS=Math.round(fpsN/fpsA);fpsA=0;fpsN=0;}requestAnimationFrame(loop);}
 function drawFloats(){CX.font='bold 13px "Galmuri11",monospace';CX.textAlign='center';for(const f of RT.floats){const x=(f.x-RT.cam.x)*SCALE,y=(f.y-RT.cam.y)*SCALE-f.t*10;CX.globalAlpha=1-f.t/1.3;CX.lineWidth=3;CX.strokeStyle='#000';CX.strokeText(f.s,x,y);CX.fillStyle=f.col;CX.fillText(f.s,x,y);}CX.globalAlpha=1;CX.textAlign='left';}
 /* 입력 */
-const TABKEY={KeyI:'inv',KeyC:'craft',KeyB:'build',KeyK:'dex',KeyR:'research',KeyM:'map',Tab:'inv'};
+const TABKEY={KeyI:'inv',KeyC:'craft',KeyB:'build',KeyP:'pets',KeyK:'dex',KeyR:'research',KeyM:'map',Tab:'inv'};
 addEventListener('keydown',e=>{if(!G||e.target.tagName=='INPUT')return;initAudio();RT.keys[e.code]=true;const k=e.code;
  if(UI.storyOn){if(k=='Enter'||k=='Space'||k=='Escape'){$('#story button')?.click();}e.preventDefault();return;}
  if(k=='Enter'&&NET.room&&!UI.tab){openChat();e.preventDefault();return;}
