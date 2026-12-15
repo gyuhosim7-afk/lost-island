@@ -15,7 +15,7 @@ const PETUI=(()=>{
  const apt=p=>{const r=(typeof PETS!=='undefined'&&PETS&&typeof PETS.apt==='function')?call(PETS,'apt',p):null;return r||null;};
  const aptOf=(a,j)=>a?(a[j]|0):1;
  const rarOf=p=>{const c=typeof COLL_BY_ID!=='undefined'?COLL_BY_ID[p.speciesId]:null;return c?c.rar:0;};
- const rarCol=r=>(typeof RARC!=='undefined'&&RARC[r])||'#cdd2e0';
+ const rarCol=r=>(typeof RARC!=='undefined'&&RARC[r])||'var(--text)';
  const rarName=r=>(typeof RARN!=='undefined'&&RARN[r])||'';
  const pets=()=>(typeof G!=='undefined'&&G&&G.pets)||[];
  const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
@@ -59,7 +59,7 @@ const PETUI=(()=>{
   const v=CUR['fl:'+p.id]||fullV(p);
   return `<div class="pfull" title="배고픔 ${Math.round(v.w)}/100"><span class="dim">포만</span><div class="pbar"><i data-live="fl:${p.id}" style="width:${v.w}%;background:${v.bg}"></i></div><span class="pnum" data-live="fn:${p.id}">${Math.round(v.w)}</span></div>`;
  }
- const fullV=p=>{const f=Math.max(0,Math.min(100,num(p.full,100)));return{w:Math.round(f),bg:f>=60?'#7fd08a':f>=30?'#d8a838':'#e8706a'};};
+ const fullV=p=>{const f=Math.max(0,Math.min(100,num(p.full,100)));return{w:Math.round(f),bg:f>=60?'var(--ok)':f>=30?'#d8a838':'var(--no)'};};
  const inRoom=()=>typeof NET!=='undefined'&&!!(NET&&NET.room);
  const ROOMMSG='멀티플레이 방에서는 펫 거점을 쓸 수 없다.';
  const roomNote=()=>inRoom()?`<p class="roomnote">${ROOMMSG}</p>`:'';
@@ -84,7 +84,7 @@ const PETUI=(()=>{
  function noCore(){
   const n=pets().length;
   let h=`${roomNote()}<div class="baseempty"><div class="sub">거점 핵심이 아직 없다</div>
-   <p>거점 핵심을 짓고 펫을 배치하면 펫이 걸어 다니며 벌목, 채광, 농사, 운반, 제작을 대신한다. 펫은 나보다 느리고, 모든 결과물은 실제 나무, 바위, 밭에서 나온다.</p>
+   <p>거점 핵심을 짓고 펫을 배치하면 펫이 걸어 다니며 벌목, 채광, 농사, 채집, 운반, 제작을 대신한다. 펫은 나보다 느리고, 모든 결과물은 실제 나무, 바위, 밭에서 나온다.</p>
    <ol class="steps"><li>철 연구를 마치고 건축 메뉴에서 <b>거점 핵심</b>을 고른다</li><li>섬 지상의 구역 윤곽선 안쪽에 놓는다 (섬에 하나만)</li><li>펫 메뉴에서 펫을 거점에 배치한다</li></ol>
    <div class="btns"><button data-act="basebuild">건축 메뉴 열기 (B)</button><button data-act="basepets">펫 메뉴 열기 (P)</button></div>
    <p class="dim">보유 펫 ${n}마리</p></div>`;
@@ -101,7 +101,7 @@ const PETUI=(()=>{
  function petRows(){
   const st=call(B(),'stationed')||[];
   let h=`<div class="sub">배치된 펫 (${st.length})</div>`;
-  if(!st.length)return h+'<p class="dim">배치된 펫이 없다. 아래 목록이나 펫 메뉴에서 배치한다.</p>';
+  if(!st.length)return h+'<div class="empty">배치된 펫이 없다. 아래 목록이나 펫 메뉴에서 배치한다.</div>';
   h+='<div class="list">';
   for(const p of st){
    const r=rarOf(p);
@@ -122,7 +122,7 @@ const PETUI=(()=>{
   const inv=c.data&&c.data.inv;if(!inv)return '';
   UI.st.store=c; /* UI.transfer / moveSlot 이 상자를 찾는 자리 */
   const S=UI.st,arm=S.putT&&Date.now()-S.putT<4000;
-  return `<div><div class="sub">내 가방 <button class="mini" data-act="baseputall">${arm?'정말 모두 넣을까? 한 번 더':'가방 물건 모두 넣기'}</button></div><div class="grid g8" data-live="bag">${CUR.bag.h}</div></div>
+  return `<div><div class="sub">내 가방 <button class="mini" data-act="baseputall">${arm?'한 번 더 눌러 모두 넣기':'가방 물건 모두 넣기'}</button></div><div class="grid g8" data-live="bag">${CUR.bag.h}</div></div>
    <div><div class="sub">거점 상자 <span data-live="chestn">${CUR.chestn.t}</span> <button class="mini" data-act="stall">모두 꺼내기</button></div><div class="grid g8" data-live="chest">${CUR.chest.h}</div><p class="hint">칸을 누르면 반대편으로 옮겨진다. 펫이 일한 결과물과 펫의 먹이가 여기에 모인다.</p></div>`;
  }
  function orders(c){
@@ -133,8 +133,8 @@ const PETUI=(()=>{
   if(ords.length){h+='<div class="list">';ords.forEach((o,i)=>{const rc=typeof RECIPES!=='undefined'?RECIPES.find(r=>r.id==o.rec):null,it=rc&&ITEMS[rc.out];
    const n=num(o.n,1),dn=num(o.done,0),pr=Math.max(0,Math.min(1,dn/Math.max(1,n)));
    h+=`<div class="row slim"><span class="oimg">${it?img(it.ic,24):''}</span><div class="rinfo"><b>${esc(it?it.name:o.rec)}</b> <span class="dim">${esc((typeof STNAME!=='undefined'&&STNAME[o.st])||o.st||'')}</span><div class="pbar thin"><i data-live="op:${i}" style="width:${Math.round(pr*100)}%"></i></div></div><span class="pnum" data-live="on:${i}">${dn}/${n}</span><button class="mini" data-act="ordrm" data-v="${i}">취소</button></div>`;});h+='</div>';}
-  else h+='<p class="dim">주문이 없다. 주문을 넣으면 제작·점화 적성이 있는 펫이 상자의 재료로 만든다.</p>';
-  if(!sts.length)return h+'<p class="dim">주문할 수 있는 제작대가 구역 안에 없다.</p>';
+  else h+='<div class="empty">주문이 없다. 넣으면 제작·점화 적성이 있는 펫이 상자 재료로 만든다.</div>';
+  if(!sts.length)return h+'<div class="empty">구역 안에 주문할 수 있는 제작대가 없다.</div>';
   if(!sts.includes(S.ordSt))S.ordSt=sts[0];
   h+=`<div class="chips">${sts.map(s=>`<button data-act="ordst" data-v="${s}" class="${S.ordSt==s?'on':''}">${esc((typeof STNAME!=='undefined'&&STNAME[s])||s)}</button>`).join('')}</div><div class="bscroll scroll2 list">`;
   const rl=call(pw,'orderable',S.ordSt)||[];
@@ -158,16 +158,16 @@ const PETUI=(()=>{
   h+='<div class="sub">포획망 제작</div><div class="list">';
   for(const n of (typeof PET_NETS!=='undefined'?PET_NETS:[]))h+=`<div class="row"><div class="rinfo"><b>${n.name}</b><div class="ings">${insHTML(n.cost)}</div><div class="dim">등급 ${n.tier+1} · 보유 ${INV.count(n.id)}</div></div><div class="rbtn"><button data-act="petcraft" data-v="${n.id}" ${INV.has(n.cost)?'':'disabled'}>제작</button></div></div>`;
   h+=`</div><div class="sub">보유 펫 (${list.length})${hasCore?` <span class="dim">배치 ${(call(b,'stationed')||[]).length}/${call(b,'maxPets')}</span>`:''}</div>`;
-  if(!list.length)return h+'<p class="dim">아직 포획한 펫이 없다. 야생 생물의 체력을 낮춘 뒤 포획망을 사용해 보자.</p>';
+  if(!list.length)return h+'<div class="empty">포획한 펫이 없다. 야생 생물의 체력을 낮춘 뒤 포획망으로 잡는다.</div>';
   const S=UI.st,now=Date.now();
   for(const p of list){
    const r=rarOf(p),a=apt(p),ap=a?jobs().filter(j=>aptOf(a,j)>0).map(j=>`<span class="apt">${esc(JN()[j])}${pips(aptOf(a,j))}</span>`).join(''):'';
    const arm=S.relPet==p.id&&now-S.relT<4000;
    h+=`<div class="row petrow">${spBox(p)}<div class="rinfo"><b style="color:${rarCol(r)}">${esc(p.name)}</b> <span class="dim">${rarName(r)} · Lv.${p.level||1} · 경험치 <span data-live="px:${p.id}">${p.exp||0}</span></span>
     <div class="dim" data-live="ps:${p.id}">${esc(CUR['ps:'+p.id].t)}</div>${ap?`<div class="dim aptl">적성 ${ap}</div>`:''}
-    <div class="btns">${p.base?`<button class="mini" data-act="basestation" data-v="${p.id}" data-on="0">거점에서 해제</button>`:`<button class="mini" data-act="basestation" data-v="${p.id}" data-on="1" ${hasCore&&!room?'':'disabled'} title="${room?ROOMMSG:hasCore?'거점에 배치':'거점 핵심이 필요하다'}">거점에 배치</button><button class="mini" data-act="petfollow" data-v="${p.id}">${p.follow?'따라오기 끄기':'따라오기'}</button>`}<button class="mini danger" data-act="petrel2" data-v="${p.id}">${arm?'정말 보낼까? 한 번 더':'야생으로 돌려보내기'}</button></div></div></div>`;
+    <div class="btns">${p.base?`<button class="mini" data-act="basestation" data-v="${p.id}" data-on="0">거점에서 해제</button>`:`<button class="mini" data-act="basestation" data-v="${p.id}" data-on="1" ${hasCore&&!room?'':'disabled'} title="${room?ROOMMSG:hasCore?'거점에 배치':'거점 핵심이 필요하다'}">거점에 배치</button><button class="mini" data-act="petfollow" data-v="${p.id}">${p.follow?'따라오기 끄기':'따라오기'}</button>`}${typeof MOUNT!=='undefined'?MOUNT.panelBtn(p):''}<button class="mini danger" data-act="petrel2" data-v="${p.id}">${arm?'정말 보낼까? 한 번 더':'야생으로 돌려보내기'}</button></div></div></div>`;
   }
-  if(!hasCore)h+='<p class="dim">거점 핵심을 짓고 나면 펫을 배치할 수 있다. 건축 메뉴에서 찾는다.</p>';
+  if(!hasCore)h+='<div class="empty">거점 핵심을 짓고 나면 펫을 배치할 수 있다. 건축 메뉴에서 찾는다.</div>';
   return h;
  }
 

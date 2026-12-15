@@ -1,0 +1,28 @@
+/* ===== 타이틀 화면: 왼쪽 섬 그림 + 오른쪽 패널 (세로 화면은 위 그림, 아래 패널) ===== */
+#title{background:var(--ink);padding:var(--m);gap:var(--g2);word-break:keep-all;overflow:hidden}
+#titlebg{inset:0 auto 0 0;width:calc(100% - 392px);height:100%;object-fit:cover;filter:none;
+ -webkit-mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 62%,transparent 100%)}
+#title.show{justify-content:flex-end}
+.tbox{width:360px;max-width:calc(100vw - 16px);margin-right:16px;padding:16px;display:flex;flex-direction:column;gap:var(--g2);text-align:center}
+.tbox h1{margin:0}.tsub{margin:0 0 var(--g)}
+.tbox #online{order:1;margin:0}.tbox .seedrow{order:2;margin:0;justify-content:center;align-items:center}
+.tbox #btn-new{order:3}.tbox #btn-cont{order:4}.tbox .tfoot{order:5}
+.tbox button.big{margin:0;min-height:40px}
+.tbox button:disabled{color:var(--textOff);background:var(--frameLo)}
+.seedrow label{display:flex;align-items:center;gap:var(--g2)}.seedrow input{width:128px;min-height:32px}.seedrow button{min-height:32px;padding:0 12px}
+.orow input{min-height:32px}.orow button{min-height:32px;min-width:64px;flex:1}
+.osub{margin:0 0 var(--g);justify-content:center}
+.omsg{margin:0;color:var(--textDim);min-height:16px;text-align:center}.omsg.err{color:var(--no)}
+.tfoot{margin:0;color:var(--textOff)}
+@media (orientation:portrait),(max-width:640px){
+ #title.show{flex-direction:column;justify-content:flex-end;align-items:center}
+ #titlebg{inset:0 0 auto 0;width:100%;height:calc(100% - 464px);min-height:120px;
+  -webkit-mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 62%,transparent 100%)}
+ .tbox{margin:0 0 var(--m)}
+}
+@media (max-height:480px){
+ .tbox{padding:8px 12px;gap:var(--g)}.tbox h1 span{font-size:24px;line-height:28px}.tsub,.tfoot{display:none}
+ .tbox button.big{min-height:32px}
+}
+@media (max-height:480px) and (orientation:landscape){#titlebg{width:calc(100% - 344px)}.tbox{width:328px;margin-right:var(--m)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

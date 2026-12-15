@@ -1,13 +1,13 @@
 /* 펫·거점 화면 (DESIGN.md 토큰만 사용) */
 .psp{flex:none;display:flex;align-items:flex-end;justify-content:center;background:var(--frameLo);box-shadow:inset 0 0 0 2px var(--ink);padding:4px}
 .psp-img{display:block}
-.row.brow{align-items:flex-start;padding:6px;gap:var(--g2)}
+.row.brow{align-items:flex-start;padding:4px 8px;gap:var(--g2)}
 .row.brow .rbtn{align-self:center}
 .bname{display:flex;gap:var(--g2);align-items:baseline;flex-wrap:wrap}
 .bstate{margin-left:auto;color:var(--text)}
 .pfull{display:flex;align-items:center;gap:var(--g2);margin:4px 0;min-height:16px}
 .pbar{flex:1;max-width:240px;height:8px;background:var(--ink);box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--frame);position:relative}
-.pbar i{display:block;height:100%;background:var(--text);box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}
+.pbar i{display:block;height:100%;background:var(--text);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--textHi) 25%,transparent)}
 .pbar.thin{height:4px;margin-top:4px;max-width:none}
 .pnum{min-width:28px;text-align:right;color:var(--textHi)}
 .jobs{display:flex;flex-wrap:wrap;gap:var(--g);margin-top:4px}
@@ -33,5 +33,16 @@ button.mini{min-height:32px}
 .steps{margin:8px 0;padding-left:20px}.steps li{margin:4px 0}
 .row.slim{min-height:36px}
 .row.slim .rbtn{flex:none}
-#menubtns button .pbadge{position:absolute;right:-2px;top:-6px;font-style:normal;font-size:12px;line-height:12px;min-width:16px;padding:0 2px;text-align:center;color:var(--textHi);background:var(--ink);box-shadow:inset 0 0 0 1px var(--frame);pointer-events:none}
+#menubtns button .pbadge{position:absolute;right:-4px;top:-4px;font-style:normal;font-size:12px;line-height:12px;min-width:16px;padding:0 4px;text-align:center;color:var(--textHi);background:var(--ink);box-shadow:inset 0 0 0 1px var(--frame);pointer-events:none}
 @media (max-width:760px){.bstat{gap:8px}}
+
+/* 빈 상태: 공용 .empty 를 쓰되 높이를 맞춘다 */
+.empty{display:flex;align-items:center;justify-content:center;min-height:48px;margin:4px 0 8px}
+/* 보석 화면: 아이콘 칸 폭 통일 */
+.jw .jwrow>img,.jw .jwgem>img{flex:none;width:32px;height:32px}
+.jw .jwrow>.jwempty{background:var(--frameLo)}
+.jw .jwrow button{flex:none}
+.jw .jwmk button{min-height:32px}
+/* 블록 건축 막대 */
+#blockbar .bbinfo{padding:4px 8px}
+#blockbar .bb.rm,#blockbar .bb[data-close]{width:auto;padding:0 8px;font-size:12px;white-space:nowrap}

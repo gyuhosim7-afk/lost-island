@@ -114,37 +114,37 @@ const BLK={on:false,sel:'wall_wood',rm:false,REACH:9,_g:null,dirty:true,rooms:[]
   if(d.L=='f')CX.drawImage(SPR.get('bf:'+this.sel),x*TS,y*TS);else if(d.L=='w')CX.drawImage(SPR.get('bw:'+d.mat+':'+this.mask(x,y,'w')+':'+(d.win?'win':d.door?'door':'')),x*TS,(y+1)*TS-28);else CX.drawImage(SPR.get('br:'+this.sel.slice(5)+':'+this.mask(x,y,'r')),x*TS,y*TS-20);
   CX.globalAlpha=1;CX.fillStyle=ok?'rgba(80,255,120,.25)':'rgba(255,60,60,.3)';CX.fillRect(x*TS,y*TS,TS,TS);CX.strokeStyle=ok?`rgba(140,255,160,${a+.3})`:`rgba(255,110,100,${a+.3})`;CX.lineWidth=1;CX.strokeRect(x*TS+.5,y*TS+.5,TS-1,TS-1);},
  /* --- 놓기 / 치우기 --- */
- can(id,x,y){const d=BLOCKS[id];if(!G||G.lk!='s')return'동굴에서는 블록을 놓을 수 없습니다';const L=surf();if(!L.in(x,y))return'범위 밖';
-  const[px,py]=pTile();if(Math.max(Math.abs(x-px),Math.abs(y-py))>this.REACH)return'너무 멉니다 (가까이 가세요)';
-  const t=L.t[L.i(x,y)];if(WATERY.has(t)||t==T.WALL||t==T.VOID)return'물이나 암벽 위에는 놓을 수 없습니다';
-  const b=(G.blk||{})[x+','+y]||{};if(b[d.L])return`이미 ${LAYN[d.L]} 블록이 있습니다`;
-  if(d.L!='r'){const o=L.o[L.i(x,y)];if(o&&((!OBJ[o].flat&&OBJ[o].key!='grass')||OBJ[o].act))return'장애물이 있습니다';if(nodeAt(x,y))return'장애물이 있습니다';}
+ can(id,x,y){const d=BLOCKS[id];if(!G||G.lk!='s')return'동굴에서는 블록을 놓을 수 없다';const L=surf();if(!L.in(x,y))return'범위 밖';
+  const[px,py]=pTile();if(Math.max(Math.abs(x-px),Math.abs(y-py))>this.REACH)return'너무 멀다. 가까이 간다';
+  const t=L.t[L.i(x,y)];if(WATERY.has(t)||t==T.WALL||t==T.VOID)return'물이나 암벽 위에는 놓을 수 없다';
+  const b=(G.blk||{})[x+','+y]||{};if(b[d.L])return`이미 ${LAYN[d.L]} 블록이 있다`;
+  if(d.L!='r'){const o=L.o[L.i(x,y)];if(o&&((!OBJ[o].flat&&OBJ[o].key!='grass')||OBJ[o].act))return'장애물이 있다';if(nodeAt(x,y))return'장애물이 있다';}
   const bl=bldAt(x,y);
-  if(d.L=='w'){if(bl)return'건물이 있습니다';if(!d.door){for(const[ox,oy]of[[-5,-3],[5,-3],[-5,0],[5,0]])if(Math.floor((G.p.x+ox)/TS)==x&&Math.floor((G.p.y+oy-.01)/TS)==y)return'플레이어가 서 있습니다';}}
-  if(d.L=='f'&&bl&&(BLD[bl.t].floor||BLD[bl.t].house))return'바닥 건물이 있습니다';
-  if(d.L=='r'&&bl&&BLD[bl.t].house)return'나무집 위에는 놓을 수 없습니다';
-  if(!INV.has(d.cost))return'재료가 부족합니다';return null;},
+  if(d.L=='w'){if(bl)return'건물이 있다';if(!d.door){for(const[ox,oy]of[[-5,-3],[5,-3],[-5,0],[5,0]])if(Math.floor((G.p.x+ox)/TS)==x&&Math.floor((G.p.y+oy-.01)/TS)==y)return'플레이어가 서 있다';}}
+  if(d.L=='f'&&bl&&(BLD[bl.t].floor||BLD[bl.t].house))return'바닥 건물이 있다';
+  if(d.L=='r'&&bl&&BLD[bl.t].house)return'나무집 위에는 놓을 수 없다';
+  if(!INV.has(d.cost))return'재료가 부족하다';return null;},
  place(x,y,quiet){const id=this.sel,d=BLOCKS[id],why=this.can(id,x,y);if(why){if(!quiet){UI.toast(why,'warn');sfx('no');}return false;}
   INV.take(d.cost);const L=surf(),i=L.i(x,y);if(d.L!='r'){L.o[i]=0;L.resp=L.resp.filter(r=>r.i!=i);}
   const k=x+','+y;G.blk[k]=Object.assign(G.blk[k]||{},{[d.L]:id});this.changed();sfx('build');
   FXR.world('collectBurst',x*TS+8,(y+1)*TS-(d.L=='w'?14:d.L=='r'?16:4),{palette:rarRamp(0)});return true;},
  rmLayer(b){const sl=BLOCKS[this.sel].L;if(b[sl])return sl;return b.r?'r':b.w?'w':'f';},
- remove(x,y,quiet){const k=x+','+y,b=(G.blk||{})[k];if(!b){if(!quiet)sfx('no');return false;}const[px,py]=pTile();if(Math.max(Math.abs(x-px),Math.abs(y-py))>this.REACH){if(!quiet)UI.toast('너무 멉니다 (가까이 가세요)','warn');return false;}
+ remove(x,y,quiet){const k=x+','+y,b=(G.blk||{})[k];if(!b){if(!quiet)sfx('no');return false;}const[px,py]=pTile();if(Math.max(Math.abs(x-px),Math.abs(y-py))>this.REACH){if(!quiet)UI.toast('너무 멀다. 가까이 간다','warn');return false;}
   const l=this.rmLayer(b),id=b[l];delete b[l];if(!b.f&&!b.w&&!b.r)delete G.blk[k];const c=BLOCKS[id].cost;for(const it in c)INV.add(it,c[it],true);
   this.changed();sfx('break');floatText(`${BLOCKS[id].n} 회수`,'#ffe8a0');return true;},
  changed(){const before=this._okRooms;this.dirty=true;this.rebuild();const n=this.okRooms();
-  if(n>before){G.flags.house=1;G.flags.blkhouse=1;UI.toast('방 완성! 벽·문·바닥·지붕으로 닫힌 이 공간은 따뜻한 실내가 됩니다.','big');FXR.screen('confetti',{});sfx('level');}
+  if(n>before){G.flags.house=1;G.flags.blkhouse=1;UI.toast('방 완성. 벽·문·바닥·지붕으로 닫힌 공간은 따뜻한 실내가 된다.','big');FXR.screen('confetti',{});sfx('level');}
   this._okRooms=n;UI.dirty();this.renderBar();},
  /* --- 모드 / UI --- */
- toggle(v){if(!G||G.p.dead)return;const on=v==null?!this.on:!!v;if(on==this.on)return;if(on){if(G.lk!='s'){UI.toast('동굴에서는 블록 건축을 할 수 없습니다','warn');return;}if(UI.tab)UI.close();if(RT.place||RT.demolish||RT.moveMode)UI.cancelPlace();this.ensure();this._okRooms=this.okRooms();}
+ toggle(v){if(!G||G.p.dead)return;const on=v==null?!this.on:!!v;if(on==this.on)return;if(on){if(G.lk!='s'){UI.toast('동굴에서는 블록 건축을 할 수 없다','warn');return;}if(UI.tab)UI.close();if(RT.place||RT.demolish||RT.moveMode)UI.cancelPlace();this.ensure();this._okRooms=this.okRooms();}
   this.on=on;this.drag=null;document.body.classList.toggle('blkmode',on);const mb=$('#mb-blk');if(mb)mb.classList.toggle('on',on);const tb=$('#tb-blk');if(tb)tb.classList.toggle('on',on);
-  if(on){this.renderBar();UI.toast(document.body.classList.contains('touch')?'블록 건축: 땅을 탭하면 놓기 · 치우기 버튼을 켜고 탭하면 치우기 · 끌면 여러 칸':'블록 건축: 클릭으로 놓기(끌면 여러 칸) · 우클릭으로 치우기 · 1~0/휠 선택 · X 철거 전환 · G/Esc 끝내기');}else $('#blockbar').classList.remove('show');sfx('pick');},
+  if(on){this.renderBar();UI.toast(document.body.classList.contains('touch')?'블록 건축: 땅을 탭해 놓고, 치우기를 켜고 탭해 치운다. 끌면 여러 칸':'블록 건축: 클릭으로 놓고, 우클릭으로 치운다. 끌면 여러 칸. 1~0·휠 선택, X 철거, G·Esc 끝내기');}else $('#blockbar').classList.remove('show');sfx('pick');},
  renderBar(force){const bar=$('#blockbar');if(!bar||!this.on)return;const sig=this.sel+this.rm+BORDER.map(id=>INV.has(BLOCKS[id].cost)?1:0).join('')+this.okRooms()+(this.rm?'':insHTML(BLOCKS[this.sel].cost));if(!force&&sig==this._sig&&bar.classList.contains('show'))return;this._sig=sig;const d=BLOCKS[this.sel];let h='<div class="bbrow">';let last='';
   BORDER.forEach((id,i)=>{const b=BLOCKS[id];if(last&&b.L!=last)h+='<i class="bsep"></i>';last=b.L;const has=INV.has(b.cost);
    h+=`<button class="bb ${id==this.sel&&!this.rm?'on':''} ${has?'':'poor'}" data-b="${id}" title="${esc(b.n)} (${i<10?(i+1)%10:''})">${img('bi:'+id,32)}<small>${i<10?(i+1)%10:''}</small></button>`;});
-  h+=`<i class="bsep"></i><button class="bb rm ${this.rm?'on':''}" data-rm="1" title="철거 전환 (X)">치우기<small>X</small></button><button class="bb" data-close="1" title="끝내기 (G / Esc)">✕</button></div>`;
+  h+=`<i class="bsep"></i><button class="bb rm ${this.rm?'on':''}" data-rm="1" title="철거 전환 (X)">치우기<small>X</small></button><button class="bb" data-close="1" title="끝내기 (G / Esc)">닫기</button></div>`;
   const rs=this.rooms.filter(r=>r.ok).length;
-  h+=`<div class="bbinfo">${this.rm?'<b class="no">철거 모드</b> — 블록을 누르면 재료가 모두 돌아옵니다':`<b>${esc(d.n)}</b> <span class="dim">${LAYN[d.L]}</span> ${insHTML(d.cost)}`}<span class="dim"> · 완성된 방 ${rs}</span></div>`;
+  h+=`<div class="bbinfo">${this.rm?'<b class="no">철거 모드</b> — 블록을 누르면 재료가 모두 돌아온다':`<b>${esc(d.n)}</b> <span class="dim">${LAYN[d.L]}</span> ${insHTML(d.cost)}`}<span class="dim"> · 완성된 방 ${rs}</span></div>`;
   bar.innerHTML=h;bar.classList.add('show');},
  pick(i){const id=BORDER[(i+BORDER.length)%BORDER.length];if(!id)return;this.sel=id;this.rm=false;sfx('pick');this.renderBar();},
  act(e,first){const m=RT.mouse;m.x=e.clientX;m.y=e.clientY;m.wx=RT.cam.x+e.clientX/SCALE;m.wy=RT.cam.y+e.clientY/SCALE;const[x,y]=this.tileUnderMouse();

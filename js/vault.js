@@ -60,7 +60,7 @@ const VLT={arcs:[],teles:[],leaves:[],dust:[],_pf:-1,
  graveTimers(){if(!G.graves)return;for(const g of G.graves){if(g.lk!=G.lk||g.left==null)continue;const t=Math.max(0,Math.ceil(g.left)),txt=`${(t/60)|0}:${String(t%60).padStart(2,'0')}`;
    CX.save();CX.font='bold 7px Galmuri11, monospace';CX.textAlign='center';const x=Math.round(g.x),y=Math.round(g.y-14),w=CX.measureText(txt).width+6;
    CX.fillStyle='#0e1019';CX.fillRect(x-w/2-1,y-7,w+2,10);CX.fillStyle=t<=60?'#8a2a2a':'#444c68';CX.fillRect(x-w/2,y-6,w,8);CX.fillStyle='#262b3d';CX.fillRect(x-w/2+1,y-5,w-2,6);
-   CX.fillStyle=t<=60&&Math.sin(RT.time*8)>0?'#ff8a7a':'#f6f0dc';CX.fillText(txt,x,y+1);CX.restore();}},
+   CX.fillStyle=t<=60&&Math.sin(RT.time*8)>0?'#e8706a':'#f6f0dc';CX.fillText(txt,x,y+1);CX.restore();}},
  drawDust(){for(const d of this.dust){const k=1-d.t/d.life,s=Math.max(.5,Math.round(d.s*k*2)/2),x=Math.round(d.x*2)/2,y=Math.round(d.y*2)/2;
    CX.fillStyle=d.c[1];CX.fillRect(x,y+.5,s,s*.5);CX.fillStyle=d.c[0];CX.fillRect(x,y,s,s*.5);}},
  toolCol(it){if(!it)return'f4ead8';const id=it.id;return id.includes('crys')?'8ff4ff':id.includes('obsid')||id.includes('fire')?'ff9a40':id.includes('gold')?'ffd860':id.includes('iron')||id.includes('steel')?'e8f0ff':id.includes('bone')?'f0e6c8':'d6cfc2';},

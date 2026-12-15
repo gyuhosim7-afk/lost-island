@@ -35,7 +35,7 @@ function accDirty(){ACCST=null;}
 /* 착용/해제 */
 function equipAcc(id){const it=ITEMS[id];if(!it||!it.acc||!INV.count(id))return;const p=G.p;p.acc=p.acc||{};const s=it.acc.s,old=p.acc[s];INV.remove(id,1);p.acc[s]=id;
  if(old){const l=INV.add(old,1,true);if(l)dropItem(old,1);}accDirty();sfx('craft');UI.toast(`${it.name} 착용 — ${accDesc(s,it.acc.k,it.acc.q)}`,'ok');FXR.world('collectBurst',p.x,p.y-14,{palette:gemRamp(it.acc.k)});UI.dirty();}
-function unequipAcc(s){const p=G.p;if(!p.acc||!p.acc[s])return;const id=p.acc[s];if(INV.add(id,1,true)){UI.toast('가방에 자리가 없습니다.','warn');return;}p.acc[s]=null;accDirty();UI.toast(`${ITEMS[id].name} 해제`);UI.dirty();}
+function unequipAcc(s){const p=G.p;if(!p.acc||!p.acc[s])return;const id=p.acc[s];if(INV.add(id,1,true)){UI.toast('가방에 자리가 없다.','warn');return;}p.acc[s]=null;accDirty();UI.toast(`${ITEMS[id].name} 해제`);UI.dirty();}
 function gemRamp(k){const c='#'+GEMK[k].c;return['#10101a',sh(c,.35),sh(c,.55),sh(c,.8),c,sh(c,1.3),sh(c,1.6),'#ffffff'];}
 /* 채굴 → 원석 */
 const ROUGH_SRC={rock:.2,bigrock:.45,ore_iron:.32,ore_coal:.25,ore_gold:.4,ore_crystal:.5,ore_void:.6,pillar_b:.2,icecryst:.15};
@@ -45,34 +45,34 @@ function mineRough(L,tx,ty,d){const ch=ROUGH_SRC[d.key];if(!L.depth||ch==null)re
  INV.add('rough_'+g,1);const x=tx*TS+8,y=ty*TS+8;
  if(g>=3){FXR.world('lootBeam',x,y+6,{palette:['#10101a',sh(RGR[g].c,.4),sh(RGR[g].c,.6),sh(RGR[g].c,.8),RGR[g].c,sh(RGR[g].c,1.3),sh(RGR[g].c,1.6),'#ffffff']},{life:2.5});sfx('rare');}
  else FXR.world('collectBurst',x,y,{palette:['#10101a',sh(RGR[g].c,.4),sh(RGR[g].c,.6),sh(RGR[g].c,.8),RGR[g].c,sh(RGR[g].c,1.3),sh(RGR[g].c,1.6),'#ffffff']});
- if(g==4){UI.toast('믿을 수 없어! 신비한 원석을 캐냈다! 보석 공방에서 감정해 보자.','big');FXR.screen('levelUp',{text:'MYSTERY ORE!'});}
- else if(g>=2)UI.toast(`${RGR[g].n} 원석을 캐냈다!`,g==3?'big':'ok');else floatText(RGR[g].n+' 원석','#ddd');}
+ if(g==4){UI.toast('신비한 원석을 캐냈다. 보석 공방에서 감정한다.','big');FXR.screen('levelUp',{text:'MYSTERY ORE!'});}
+ else if(g>=2)UI.toast(`${RGR[g].n} 원석을 캐냈다.`,g==3?'big':'ok');else floatText(RGR[g].n+' 원석','#cdd2e0');}
 /* 감정 */
-function appraise(g){const id='rough_'+g;if(!INV.count(id))return;const[cm,cn]=APPRAISE_COST[g];if(INV.count(cm)<cn){UI.toast(`감정 비용이 부족합니다: ${ITEMS[cm].name} ${cn}개`,'warn');sfx('no');return;}
+function appraise(g){const id='rough_'+g;if(!INV.count(id))return;const[cm,cn]=APPRAISE_COST[g];if(INV.count(cm)<cn){UI.toast(`감정 비용이 부족하다: ${ITEMS[cm].name} ${cn}개`,'warn');sfx('no');return;}
  INV.remove(cm,cn);INV.remove(id,1);let k,q;
  if(g==4){k=Math.random()<.5?'star':'dragon';q=Math.random()<.3?5:4;}
  else{if(g==0&&Math.random()<.15){INV.add('stone',2);UI.toast('감정 결과… 그냥 평범한 돌이었다. (돌 ×2)','warn');sfx('no');UI.dirty();return;}
   const ks=Object.keys(GEMK).filter(k=>!GEMK[k].rare);k=ks[Math.floor(Math.random()*ks.length)];q=g+1;const r=Math.random();if(r<.2)q--;else if(r>.85)q++;q=clamp(q,1,g==3?5:4);}
  const gid=`gem_${k}_${q}`;INV.add(gid,1,true);const P=G.p,pal=gemRamp(k);
  FXR.world(q>=4?'manaBurst':'collectBurst',P.x,P.y-14,{palette:pal});if(q>=4)FXR.world('lootBeam',P.x,P.y+2,{palette:pal},{life:3});
- sfx(q>=4?'rare':'disc');UI.toast(`감정 결과: ${ITEMS[gid].name}! (${GEMK[k].fx})`,q>=4?'big':'ok');gainRP(2+q*q,'appraise');UI.dirty();}
+ sfx(q>=4?'rare':'disc');UI.toast(`감정 결과: ${ITEMS[gid].name} (${GEMK[k].fx})`,q>=4?'big':'ok');gainRP(2+q*q,'appraise');UI.dirty();}
 /* 세공 */
 function accCost(s,gem){const c=Object.assign({},ACCT[s].cost);c[gem]=(c[gem]||0)+ACCT[s].gems;return c;}
-function makeAcc(s,gem){const it=ITEMS[gem];if(!it||!it.gem)return;const c=accCost(s,gem);if(!INV.has(c)){UI.toast('재료가 부족합니다.','warn');sfx('no');return;}
- for(const k in c)INV.remove(k,c[k]);const id=`acc_${s}_${it.gem.k}_${it.gem.q}`;INV.add(id,1,true);sfx('craft');UI.toast(`${ITEMS[id].name} 완성! 사용하면 착용합니다.`,'ok');FXR.world('collectBurst',G.p.x,G.p.y-14,{palette:gemRamp(it.gem.k)});UI.dirty();}
+function makeAcc(s,gem){const it=ITEMS[gem];if(!it||!it.gem)return;const c=accCost(s,gem);if(!INV.has(c)){UI.toast('재료가 부족하다.','warn');sfx('no');return;}
+ for(const k in c)INV.remove(k,c[k]);const id=`acc_${s}_${it.gem.k}_${it.gem.q}`;INV.add(id,1,true);sfx('craft');UI.toast(`${ITEMS[id].name} 완성. 사용하면 착용한다.`,'ok');FXR.world('collectBurst',G.p.x,G.p.y-14,{palette:gemRamp(it.gem.k)});UI.dirty();}
 /* 패널 */
 UI.P_jewel=function(){const p=G.p,cnt=id=>INV.count(id);let h=`<div class="cols jw"><div><div class="sub">원석 감정</div>`;let any=0;
  RGR.forEach((r,g)=>{const n=cnt('rough_'+g);if(!n)return;any=1;const[cm,cn]=APPRAISE_COST[g],ok=cnt(cm)>=cn;
   h+=`<div class="jwrow">${img('ic:rough:'+g,32)}<div><b style="color:${r.c}">${r.n} 원석</b> ×${n}<br><span class="dim">비용: ${ITEMS[cm].name} ${cn}개 (보유 ${cnt(cm)})</span></div><button data-act="jw" data-v="ap:${g}" ${ok?'':'disabled'}>감정</button></div>`;});
- if(!any)h+=`<p class="dim">원석이 없습니다. <b>지하 동굴</b>에서 바위나 광맥을 캐면 원석이 나와요. 깊은 층일수록 좋은 등급이 잘 나옵니다.</p>`;
- h+=`<p class="dim">등급: ${RGR.map(r=>`<span style="color:${r.c}">${r.n}</span>`).join(' · ')}<br>신비한 원석은 극히 드물게 나오며 전설급 보석이 됩니다.</p>`;
+ if(!any)h+=`<div class="empty">원석이 없다. 지하 동굴의 바위와 광맥에서 나오고, 깊을수록 등급이 높다.</div>`;
+ h+=`<p class="dim">등급: ${RGR.map(r=>`<span style="color:${r.c}">${r.n}</span>`).join(' · ')}<br>신비한 원석은 극히 드물게 나오며 전설급 보석이 된다.</p>`;
  h+=`<div class="sub">착용 중</div>`;for(const s of ACCSLOTS){const id=p.acc&&p.acc[s],it=id&&ITEMS[id];
-  h+=`<div class="jwrow">${it?img(it.ic,32):'<div class="jwempty"></div>'}<div><b>${ACCT[s].n}</b> ${it?esc(it.name):'<span class="dim">비어 있음</span>'}${it?`<br><span class="dim">${accDesc(s,it.acc.k,it.acc.q)}</span>`:''}</div>${it?`<button data-act="jw" data-v="un:${s}">해제</button>`:''}</div>`;}
+  h+=`<div class="jwrow">${it?img(it.ic,32):'<div class="jwempty"></div>'}<div><b>${ACCT[s].n}</b> ${it?esc(it.name):'<span class="dim">비어 있다</span>'}${it?`<br><span class="dim">${accDesc(s,it.acc.k,it.acc.q)}</span>`:''}</div>${it?`<button data-act="jw" data-v="un:${s}">해제</button>`:''}</div>`;}
  h+=`</div><div><div class="sub">보석 세공</div>`;const gems=[...new Set(p.inv.filter(s=>s&&ITEMS[s.id]&&ITEMS[s.id].gem).map(s=>s.id))];
- if(!gems.length)h+=`<p class="dim">감정한 보석이 없습니다.</p>`;
+ if(!gems.length)h+=`<div class="empty">감정한 보석이 없다. 원석을 감정하면 여기에 나온다.</div>`;
  for(const gid of gems){const it=ITEMS[gid];h+=`<div class="jwgem">${img(it.ic,32)}<div><b>${esc(it.name)}</b> ×${cnt(gid)}<br><span class="dim">${GEMK[it.gem.k].fx}</span></div></div><div class="jwmk">`;
   for(const s in ACCT){const c=accCost(s,gid),ok=INV.has(c);h+=`<button data-act="jw" data-v="mk:${s}:${gid}" ${ok?'':'disabled'} title="${esc(accDesc(s,it.gem.k,it.gem.q))}">${ACCT[s].n}<small>${Object.entries(c).map(([k,n])=>`${k==gid?'보석':ITEMS[k].name} ${n}`).join(', ')}</small></button>`;}h+='</div>';}
- h+=`<p class="dim">반지 ×1 · 목걸이 ×1.3 · 머리장식 ×1.6 배의 효과. 같은 부위는 하나만 착용됩니다.</p></div></div>`;return h;};
+ h+=`<p class="dim">반지 ×1 · 목걸이 ×1.3 · 머리장식 ×1.6 배의 효과. 같은 부위는 하나만 착용된다.</p></div></div>`;return h;};
 function jewelAct(v){const[a,b,c]=v.split(':');if(a=='ap')appraise(+b);if(a=='un')unequipAcc(b);if(a=='mk')makeAcc(b,c);UI.keepScroll=true;UI.renderPanel();}
 /* 캐릭터 위 장신구 그리기 (x,y = 캐릭터 그림 왼쪽 위) */
 function accVis(acc){if(!acc)return'';return ACCSLOTS.map(s=>{const it=acc[s]&&ITEMS[acc[s]];return it?s[0]+GEMK[it.acc.k].c+it.acc.q:'';}).join('|');}
@@ -102,4 +102,4 @@ function rareGem(src,x,y){const ch=(GEM_SRC[src]||0)*(1+accStats().luck);if(!(Ma
  const q=rollGemQ(),id=`gem_${k}_${q}`;if(!ITEMS[id])return null;INV.add(id,1,true);const pal=gemRamp(k);G.flags.luckyGems=(G.flags.luckyGems||0)+1;
  FXR.world('lootBeam',x,y+6,{palette:pal},{life:3});FXR.world('manaBurst',x,y,{palette:pal});FXR.screen('levelUp',{text:q>=4?'LEGENDARY GEM!':'RARE GEM!'});sfx('rare');RT.shakeScreen=Math.max(RT.shakeScreen||0,.2);G.p.cheerT=1.6;
  const where={fish:'낚싯바늘에',net:'채집망 속에',dig:'흙 속에',bigtree:'고목의 옹이 속에',spot:'흙 속 깊이',crack:'잊힌 상자 속에'}[src]||'';
- UI.toast(`💎 믿을 수 없어! ${where} ${ITEMS[id].name}이(가) 반짝이고 있었다! (${GEMK[k].fx})`,'big');UI.dirty();return id;}
+ UI.toast(`${where} ${ITEMS[id].name}이(가) 반짝이고 있었다. (${GEMK[k].fx})`,'big');UI.dirty();return id;}

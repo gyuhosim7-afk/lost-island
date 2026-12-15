@@ -5,8 +5,8 @@ const SERVER_URL='https://lost-island-server.arcanetower.workers.dev';
 const NET={url:(new URLSearchParams(location.search).get('server')||localStorage.getItem('li_server')||SERVER_URL).replace(/\/$/,''),
  token:localStorage.getItem('li_token')||'',name:localStorage.getItem('li_name')||'',room:null,ws:null,peers:{},shadow:{},bsig:{},fsig:{},pend:{},leader:false,sendT:0,diffT:0,clockT:0,cloudT:0,chat:[]};
 const netOn=()=>!!NET.url;
-async function api(path,o={}){if(!NET.url)throw new Error('서버 주소가 설정되지 않았습니다');const h=Object.assign({},o.headers||{});if(NET.token)h.Authorization='Bearer '+NET.token;
- let r;try{r=await fetch(NET.url+path,{...o,headers:h});}catch(e){throw new Error('서버에 연결할 수 없습니다');}
+async function api(path,o={}){if(!NET.url)throw new Error('서버 주소가 없다.');const h=Object.assign({},o.headers||{});if(NET.token)h.Authorization='Bearer '+NET.token;
+ let r;try{r=await fetch(NET.url+path,{...o,headers:h});}catch(e){throw new Error('서버에 연결할 수 없다.');}
  if(!r.ok){let m='오류 '+r.status;try{m=(await r.json()).error||m;}catch{}const e=new Error(m);e.status=r.status;throw e;}return r;}
 async function netAuth(kind,name,pass){const r=await api('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pass})});const d=await r.json();
  NET.token=d.token;NET.name=d.name;localStorage.setItem('li_token',d.token);localStorage.setItem('li_name',d.name);return d;}
@@ -17,9 +17,9 @@ const b64d=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length
 async function packSnapshot(snapshot){const j=JSON.stringify(snapshot,(k,v)=>v instanceof Uint8Array?{__u8:b64e(v)}:v);return await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();}
 async function packSave(){return packSnapshot(serialize());}
 async function unpackSave(buf){const j=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return JSON.parse(j,(k,v)=>v&&v.__u8!=null?b64d(v.__u8):v);}
-async function cloudSaveSnapshot(snapshot,slot,quiet){if(!NET.token||!snapshot)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSnapshot(snapshot)});if(!quiet)UI.toast('계정에 저장했습니다','ok');return true;}catch(e){if(!quiet)UI.toast('계정 저장 실패: '+e.message,'warn');return false;}}
-async function cloudSave(slot,quiet){if(!NET.token||!G)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSave()});if(!quiet)UI.toast('계정에 저장했습니다','ok');return true;}
- catch(e){if(!quiet)UI.toast('계정 저장 실패: '+e.message,'warn');return false;}}
+async function cloudSaveSnapshot(snapshot,slot,quiet){if(!NET.token||!snapshot)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSnapshot(snapshot)});if(!quiet)UI.toast('계정에 저장했다.','ok');return true;}catch(e){if(!quiet)UI.toast('계정에 저장하지 못했다. '+e.message,'warn');return false;}}
+async function cloudSave(slot,quiet){if(!NET.token||!G)return false;try{await api('/api/save?slot='+encodeURIComponent(slot),{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:await packSave()});if(!quiet)UI.toast('계정에 저장했다.','ok');return true;}
+ catch(e){if(!quiet)UI.toast('계정에 저장하지 못했다. '+e.message,'warn');return false;}}
 async function cloudLoad(slot){try{const r=await api('/api/save?slot='+encodeURIComponent(slot));if(r.status==204)return null;return await unpackSave(await r.arrayBuffer());}catch(e){if(e.status==404)return null;throw e;}}
 /* ---------- 함께하기 ---------- */
 async function roomCreate(){const r=await api('/api/room/new',{method:'POST'});return await r.json();}
@@ -30,8 +30,8 @@ async function roomJoin(code){code=code.trim().toUpperCase();const info=await(aw
  await netConnect();}
 function netConnect(){return new Promise((res,rej)=>{const ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/ws/'+NET.room.code+'?token='+NET.token);NET.ws=ws;let ok=false;
  ws.onopen=()=>{ws.send(JSON.stringify({t:'hello'}));};ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(m.t=='init'&&!ok){ok=true;res();}netMsg(m);};
- ws.onerror=()=>{if(!ok)rej(new Error('방에 연결할 수 없습니다'));};
- ws.onclose=e=>{if(NET.ws!==ws)return;NET.ws=null;if(!ok)return;if(e.code==4000){UI.toast('다른 곳에서 같은 닉네임으로 접속해 연결이 끊겼습니다.','warn');return;}UI.toast('서버 연결이 끊겼습니다. 다시 연결 중...','warn');setTimeout(()=>{if(NET.room&&!NET.ws)netConnect().then(()=>UI.toast('다시 연결되었습니다','ok')).catch(()=>{});},3000);};});}
+ ws.onerror=()=>{if(!ok)rej(new Error('방에 연결할 수 없다.'));};
+ ws.onclose=e=>{if(NET.ws!==ws)return;NET.ws=null;if(!ok)return;if(e.code==4000){UI.toast('다른 곳에서 같은 닉네임으로 접속해 연결이 끊겼다.','warn');return;}UI.toast('서버 연결이 끊겼다. 다시 연결한다.','warn');setTimeout(()=>{if(NET.room&&!NET.ws)netConnect().then(()=>UI.toast('다시 연결했다.','ok')).catch(()=>{});},3000);};});}
 function netSend(o){if(NET.ws&&NET.ws.readyState==1)NET.ws.send(JSON.stringify(o));}
 function objKey(lk,i){return lk+':'+i;}
 function applyObj(k,v){const c=k.lastIndexOf(':'),lk=k.slice(0,c),i=+k.slice(c+1);const L=G.layers[lk];
@@ -47,11 +47,11 @@ function netMsg(m){if(!G)return;switch(m.t){
   // 건물·밭은 방의 기록이 기준
   G.blds=m.blds.slice();G.farms=Object.assign({},m.farms);if(G.blds.some(b=>BLD[b.t]&&BLD[b.t].house))G.flags.house=1;
   if(m.clock&&!m.leader){if(m.clock.time)G.time=Math.max(G.time,m.clock.time);if(m.clock.weather)G.weather=m.clock.weather;}
-  rebuildBmap();netSnapshot();UI.dirty();UI.toast(`방 ${m.code}에 들어왔습니다. 접속 중: ${[NET.name,...m.players.map(p=>p.name)].join(', ')}`,'big');break;}
- case'join':NET.peers[m.id]={name:m.name,x:0,y:0,lk:'-',rx:0,ry:0};UI.toast(`${m.name} 님이 섬에 왔습니다`,'ok');sfx('chest');break;
- case'leave':delete NET.peers[m.id];UI.toast(`${m.name} 님이 떠났습니다`);break;
+  rebuildBmap();netSnapshot();UI.dirty();UI.toast(`방 ${m.code}에 들어왔다. 접속 중: ${[NET.name,...m.players.map(p=>p.name)].join(', ')}`,'big');break;}
+ case'join':NET.peers[m.id]={name:m.name,x:0,y:0,lk:'-',rx:0,ry:0};UI.toast(`${m.name} 님이 섬에 왔다.`,'ok');sfx('chest');break;
+ case'leave':delete NET.peers[m.id];UI.toast(`${m.name} 님이 떠났다.`);break;
  case'leader':NET.leader=true;break;
- case'pos':{const p=NET.peers[m.id]||(NET.peers[m.id]={name:'?',rx:m.x,ry:m.y});const jump=p.lk!=m.lk;Object.assign(p,m);if(jump){p.rx=m.x;p.ry=m.y;}break;}
+ case'pos':{const p=NET.peers[m.id]||(NET.peers[m.id]={name:'?',rx:m.x,ry:m.y});const jump=p.lk!=m.lk;Object.assign(p,m);if(!m.mt){p.mt=null;p.mk=null;}if(jump){p.rx=m.x;p.ry=m.y;}break;}
  case'obj':for(const[k,v]of m.l)applyObj(k,v);break;
  case'bld':{const i=G.blds.findIndex(x=>x.id==m.b.id);if(i>=0)G.blds[i]=m.b;else G.blds.push(m.b);NET.bsig[m.b.id]=bldSig(m.b);if(BLD[m.b.t]&&BLD[m.b.t].house)G.flags.house=1;rebuildBmap();UI.dirty();break;}
  case'bldx':{G.blds=G.blds.filter(b=>b.id!=m.id);delete NET.bsig[m.id];rebuildBmap();UI.dirty();break;}
@@ -64,7 +64,7 @@ function netTick(dt){if(!G)return;
  if(!NET.room){if(NET.token&&!G.hard){NET.cloudT+=dt;if(NET.cloudT>15){NET.cloudT=0;cloudSave('solo',true);}}return;}
  for(const id in NET.peers){const p=NET.peers[id];const k=Math.min(1,dt*12);p.rx+=(p.x-p.rx)*k;p.ry+=(p.y-p.ry)*k;}
  if(!NET.ws)return;const P=G.p;
- NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();netSend({t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)});}
+ NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();const o={t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)};if(typeof MOUNT!='undefined')MOUNT.pkt(o);netSend(o);}
  NET.diffT-=dt;if(NET.diffT<=0){NET.diffT=.5;netDiff();}
  if(NET.leader){NET.clockT-=dt;if(NET.clockT<=0){NET.clockT=3;netSend({t:'clock',time:G.time,weather:G.weather,ev:G.ev.active});}}
  NET.cloudT+=dt;if(NET.cloudT>30){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);cloudSave('solo',true);}}
@@ -78,13 +78,15 @@ function netDiff(){const l=[];for(const k in G.layers){const L=G.layers[k];let s
 /* 다른 플레이어 그리기 */
 function drawPeers(ents){if(!NET.room)return;for(const id in NET.peers){const p=NET.peers[id];if(p.lk!=G.lk)continue;ents.push([p.ry,()=>{
   const an=PIDX[p.anim]?p.anim:'idle',n=PIDX[an].n,f=Math.floor(p.af||0)%n,[sx,sy]=playerFrame(an,p.dir||0,f);const x=Math.round(p.rx-12),y=Math.round(p.ry-28);
-  CX.drawImage(SHD(),Math.round(p.rx-8),Math.round(p.ry-3),16,6);CX.drawImage(SPR.get('player'),sx,sy,24,28,x,y,24,28);drawAccOn(x,y,p.dir||0,an,p.cos);
-  nameTag(p.name,p.rx,y-2,'#9ae0ff');if(p.say&&RT.time-p.sayT<5)bubble(p.say,p.rx,y-12);}]);}
+  const mo=typeof MOUNT!='undefined'&&MOUNT.peer(p);let ty=y;
+  if(mo){const mv=an=='walk'||an=='run';MOUNT.drawOn(p.rx,p.ry,p.dir||0,mv?Math.floor((p.af||0)*.9)%2:0,mo.c,mo.m,null,dy=>{const yy=Math.round(p.ry-dy-28);ty=yy;CX.drawImage(SPR.get('player'),sx,sy,24,28,x,yy,24,28);drawAccOn(x,yy,p.dir||0,an,p.cos);});}
+  else{CX.drawImage(SHD(),Math.round(p.rx-8),Math.round(p.ry-3),16,6);CX.drawImage(SPR.get('player'),sx,sy,24,28,x,y,24,28);drawAccOn(x,y,p.dir||0,an,p.cos);}
+  nameTag(p.name,p.rx,ty-2,'#9ae0ff');if(p.say&&RT.time-p.sayT<5)bubble(p.say,p.rx,ty-12);}]);}
  if(RT.say&&RT.time-RT.sayT<5){const P=G.p;ents.push([P.y+.1,()=>bubble(RT.say,P.x,P.y-42)]);}}
-function nameTag(s,x,y,col){CX.save();CX.font='5px "Galmuri11",monospace';CX.textAlign='center';const w=CX.measureText(s).width+4;CX.fillStyle='rgba(0,0,0,.55)';CX.fillRect(Math.round(x-w/2),y-6,Math.ceil(w),7);CX.fillStyle=col;CX.fillText(s,Math.round(x),y);CX.restore();}
-function bubble(s,x,y){CX.save();CX.font='5px "Galmuri11",monospace';CX.textAlign='center';const w=Math.min(90,CX.measureText(s).width+6);CX.fillStyle='#fff8e8';CX.fillRect(Math.round(x-w/2),y-8,Math.ceil(w),9);CX.fillRect(Math.round(x)-1,y+1,3,2);CX.fillStyle='#3a2418';CX.fillText(s.length>24?s.slice(0,23)+'…':s,Math.round(x),y-1);CX.restore();}
+function nameTag(s,x,y,col){CX.save();CX.font='5px "Galmuri11",monospace';CX.textAlign='center';const w=CX.measureText(s).width+4;CX.fillStyle='rgba(14,16,25,.72)';CX.fillRect(Math.round(x-w/2),y-6,Math.ceil(w),7);CX.fillStyle=col;CX.fillText(s,Math.round(x),y);CX.restore();}
+function bubble(s,x,y){CX.save();CX.font='5px "Galmuri11",monospace';CX.textAlign='center';const w=Math.min(90,CX.measureText(s).width+6);CX.fillStyle='#f6f0dc';CX.fillRect(Math.round(x-w/2),y-8,Math.ceil(w),9);CX.fillRect(Math.round(x)-1,y+1,3,2);CX.fillStyle='#0e1019';CX.fillText(s.length>24?s.slice(0,23)+'…':s,Math.round(x),y-1);CX.restore();}
 /* 채팅 입력 */
-function openChat(){if(!NET.room)return false;let el=$('#chatin');if(!el){el=document.createElement('input');el.id='chatin';el.maxLength=120;el.placeholder='메시지 입력 후 Enter (Esc 취소)';document.body.appendChild(el);
+function openChat(){if(!NET.room)return false;let el=$('#chatin');if(!el){el=document.createElement('input');el.id='chatin';el.maxLength=120;el.placeholder='메시지';document.body.appendChild(el);
   el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){const s=el.value.trim();if(s)netSend({t:'chat',s});el.value='';el.classList.remove('show');el.blur();}else if(e.key=='Escape'){el.value='';el.classList.remove('show');el.blur();}});}
  el.classList.add('show');el.focus();return true;}
 /* 방 정보 표시 (미니맵 아래) */
@@ -92,15 +94,15 @@ function roomBadge(){let el=$('#roombadge');if(!NET.room){if(el)el.remove();retu
  const names=[NET.name,...Object.values(NET.peers).map(p=>p.name)];el.innerHTML=`<b>방 ${NET.room.code}</b> ${NET.ws?'':'<span class="warn">연결 끊김</span>'}<br>${names.map(esc).join(', ')}<br><small>Enter: 채팅</small>`;}
 /* 로그인 후 새 게임/이어하기는 항상 새 멀티플레이 방에 연결 */
 async function startAccountRoom(mode,seed){
- if(!NET.token)throw new Error('먼저 계정에 로그인하세요.');
+ if(!NET.token)throw new Error('먼저 로그인해야 한다.');
  const room=await roomCreate();NET.room={code:room.code,seed:room.seed};NET.peers={};
  if(mode==='continue'){
   let sv=await cloudLoad('solo');if(!sv)sv=await loadSave();
-  if(!sv)throw new Error('이어할 저장 데이터가 없습니다. 새 게임을 시작하세요.');
+  if(!sv)throw new Error('이어할 저장이 없다. 새 게임을 시작한다.');
   G=restore(sv);beginGame();G.room=room.code;
  }else{startNew(seed||room.seed);G.room=room.code;}
  if(!G.nextB||G.nextB<1e6)G.nextB=1e6+Math.floor(Math.random()*9e8);
- await netConnect();UI.toast(`멀티플레이 방 ${room.code}에 연결했습니다.`,'big');
+ await netConnect();UI.toast(`방 ${room.code}에 연결했다.`,'big');
 }
 /* 시작 화면: 로그인하면 계정 저장을 자동으로 복구 */
 async function restoreAccountSave(){
@@ -108,25 +110,25 @@ async function restoreAccountSave(){
  const local=await loadSave();
  const cloudAt=cloud&&(+cloud.savedAt||0),localAt=local&&(+local.savedAt||0);
  if(cloud&&(!local||cloudAt>=localAt)){
-  G=restore(cloud);beginGame();UI.toast(`계정 저장을 불러왔습니다 (${gDay()+1}일차)`,'ok');return true;
+  G=restore(cloud);beginGame();UI.toast(`계정 저장을 불러왔다. (${gDay()+1}일차)`,'ok');return true;
  }
  if(local){
   G=restore(local);beginGame();
   const ok=await cloudSaveSnapshot(local,'solo',true);
-  UI.toast(ok?'기기 저장을 계정에 동기화했습니다.':'기기 저장을 불러왔습니다. 계정 동기화에 실패했습니다.','warn');return true;
+  UI.toast(ok?'기기 저장을 계정에 동기화했다.':'기기 저장을 불러왔다. 계정 동기화에는 실패했다.','warn');return true;
  }
  return false;
 }
-function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.innerHTML='<p class="omsg">온라인 서버에 연결할 수 없습니다.</p>';return;}
- const msg=t=>{const m=box.querySelector('.omsg');if(m)m.textContent=t;};
- if(!NET.token){box.innerHTML=`<div class="osub">계정 로그인 · 멀티플레이 필수</div><div class="orow"><input id="o-name" placeholder="닉네임" maxlength="12"><input id="o-pass" type="password" placeholder="비밀번호" maxlength="64"></div>
+function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.innerHTML='<p class="omsg err">서버에 연결할 수 없다.</p>';return;}
+ const msg=(t,bad)=>{const m=box.querySelector('.omsg');if(m){m.textContent=t;m.classList.toggle('err',!!bad);}};
+ if(!NET.token){box.innerHTML=`<div class="osub">로그인</div><div class="orow"><input id="o-name" placeholder="닉네임" maxlength="12" autocomplete="username" aria-label="닉네임"><input id="o-pass" type="password" placeholder="비밀번호" maxlength="64" autocomplete="current-password" aria-label="비밀번호"></div>
   <div class="orow"><button id="o-login">로그인</button><button id="o-reg">가입</button></div><div class="omsg"></div>`;
   $('#btn-new').disabled=true;$('#btn-cont').disabled=true;
-  const go=kind=>async()=>{const name=$('#o-name').value.trim(),pass=$('#o-pass').value;if(!name||!pass){msg('닉네임과 비밀번호를 입력하세요.');return;}msg('로그인 중...');$('#o-login').disabled=$('#o-reg').disabled=true;
-   try{await netAuth(kind,name,pass);onlineUI();const sv=await cloudLoad('solo');$('#btn-new').disabled=false;$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 (${Math.floor(sv.time/DAY)+1}일차)`:'이어하기 (저장 없음)';msg('로그인 완료. 새 게임 또는 이어하기를 선택하세요.');}
-   catch(e){msg(e.message);$('#o-login').disabled=$('#o-reg').disabled=false;}};
+  const go=kind=>async()=>{const name=$('#o-name').value.trim(),pass=$('#o-pass').value;if(!name||!pass){msg('닉네임과 비밀번호를 입력해야 한다.',1);return;}msg('로그인하는 중이다.');$('#o-login').disabled=$('#o-reg').disabled=true;
+   try{await netAuth(kind,name,pass);onlineUI();const sv=await cloudLoad('solo');$('#btn-new').disabled=false;$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 · ${Math.floor(sv.time/DAY)+1}일차`:'이어하기';msg('');}
+   catch(e){msg(e.message,1);$('#o-login').disabled=$('#o-reg').disabled=false;}};
   $('#o-login').onclick=go('login');$('#o-reg').onclick=go('register');return;}
- box.innerHTML=`<div class="osub">로그인됨 · <b>${esc(NET.name)}</b> · 자동 계정 저장</div>`;
+ box.innerHTML=`<div class="osub"><b>${esc(NET.name)}</b> · 계정에 자동 저장</div><div class="omsg"></div>`;
  $('#btn-new').disabled=false;$('#btn-cont').disabled=true;
- cloudLoad('solo').then(sv=>{if($('#btn-cont')){$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 (${Math.floor(sv.time/DAY)+1}일차)`:'이어하기 (저장 없음)';}}).catch(e=>{const m=box.querySelector('.omsg');if(m)m.textContent='저장 확인 실패: '+e.message;});
+ cloudLoad('solo').then(sv=>{if($('#btn-cont')){$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 · ${Math.floor(sv.time/DAY)+1}일차`:'이어하기';}}).catch(e=>{const m=box.querySelector('.omsg');if(m){m.textContent='저장을 확인하지 못했다. '+e.message;m.classList.add('err');};});
 }

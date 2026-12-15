@@ -4,10 +4,16 @@
    p.state: walk|work|sleep|idle (hungry 는 PETS.needs 와 공유), p.bob: 일하는 동안 위아래 흔들림(px, 음수=위). */
 const PETWORK={
  claims:{},bad:{},clk:0,_cache:null,_cacheT:-9,_claimT:0,_warned:{},
- JOBS:['wood','mine','farm','carry','craft','fire'],
+ JOBS:['wood','mine','farm','carry','craft','fire','gather'],
  /* ---------- 공통 보조 ---------- */
  ok(){return typeof BASE!=='undefined'&&typeof PETS!=='undefined'&&BASE&&PETS&&BASE.core&&BASE.inZone&&BASE.add&&BASE.take&&BASE.have&&BASE.isWorkHour&&PETS.speed&&PETS.apt&&PETS.tier&&typeof G!=='undefined'&&G&&G.layers&&G.layers.s;},
- spd(p,job){try{return Math.max(0,PETS.speed(p,job)||0);}catch(e){return 0;}},
+ spd(p,job){try{const v=Math.max(0,PETS.speed(p,job)||0);if(v>0||job!='gather')return v;
+  // M1 gather: pets.js 에 'gather' 적성이 아직 없으면 같은 공식으로 대체 적성(운반·농사 중 큰 값)을 쓴다
+  const ap=PETS.apt(p)||{};if(ap.gather!=null)return 0;const a=this.apt(p,'gather');return a?.5*(.6+.25*a)*(1+.05*((p.level||1)-1)):0;}catch(e){return 0;}},
+ /* 적성: pets.js 에 gather 가 없으면 운반·농사 중 큰 값으로 대신한다 */
+ apt(p,job){const ap=PETS.apt(p)||{};if(job=='gather'&&ap.gather==null)return Math.max(ap.carry|0,ap.farm|0);return ap[job]|0;},
+ /* 맨손으로 딸 수 있는 오브젝트 (플레이어 hitObj 규칙: tool=='hand' 또는 hand 플래그, 등급 제한 없음). 다시 자라지 않는 것(빈 덤불 등)은 건드리지 않는다 */
+ handOK(d){return!!d&&!d.act&&(d.tool=='hand'||(d.hand&&!((d.tier||0)>0)))&&!!d.resp;},
  near(p){return G.lk=='s'&&Math.hypot(p.x-G.p.x,p.y-G.p.y)<240;},
  key(k){return this.claims[k];},
  claim(p,k){this.claims[k]=p.id;},
@@ -22,16 +28,21 @@ const PETWORK={
  walk(p,tx,ty,dt,mul,stop){
   const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),c=p.cur;if(d<=stop){return 1;}
   const co=COLL_BY_ID[p.speciesId],cre=co&&co.cre;if(!cre)return 2;
-  const sp=Math.max(.6,cre.spd||1)*22*Math.max(.15,mul),st=Math.min(sp*dt,d-stop*.5),vx=dx/d*st,vy=dy/d*st;
+  const sp=Math.max(.6,cre.spd||1)*22*Math.max(.15,mul),st=Math.min(sp*dt,d-stop*.5);let ux=dx/d,uy=dy/d;
+  /* 우회: 진행이 막히면 잠깐 옆으로 비켜 걷는다 (좌우 번갈아) */
+  if(c.det>0){c.det-=dt;const sx=-uy*c.side,sy=ux*c.side;ux=sx*.9+ux*.1;uy=sy*.9+uy*.1;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;}
+  const vx=ux*st,vy=uy*st;
   let m;if(G.lk=='s')m=moveEnt(p,vx,vy,Math.max(3,cre.W*.18),'cre');else{p.x+=vx;p.y+=vy;m=1;}
   if(Math.abs(vx)>.01||Math.abs(vy)>.01)this.face(p,p.x+vx,p.y+vy);
   p.ft=(p.ft||0)+dt*(3+sp*.12);p.f=Math.floor(p.ft)%2;
   /* 막힘 판정: 미끄러져 조금 움직여도 목적지에 가까워지지 않으면 막힌 것으로 본다 (0.5초마다 진행량 확인) */
-  c.pt=(c.pt||0)+dt;if(c.pt>=.5){c.pt=0;const d2=Math.hypot(tx-p.x,ty-p.y);if(c.bd==null||d2<c.bd-Math.max(.2,sp*.125)){c.bd=d2;c.stuck=0;}else c.stuck=(c.stuck||0)+.5;}
-  return c.stuck>1.5?2:0;},
+  c.pt=(c.pt||0)+dt;if(c.pt>=.5){c.pt=0;const d2=Math.hypot(tx-p.x,ty-p.y);if(c.bd==null||d2<c.bd-Math.max(.2,sp*.125)){c.bd=d2;c.stuck=0;}else{c.stuck=(c.stuck||0)+.5;if(c.kind=='station'&&!(c.det>0)){c.side=c.side?-c.side:(Math.random()<.5?-1:1);c.det=.6+c.stuck*.3;c.bd=null;}}}
+  return c.stuck>(c.kind=='station'?4:1.5)?2:0;},
  /* ---------- 상자 보조 ---------- */
  chestInv(){const c=BASE.core();return c&&c.data&&c.data.inv||[];},
  tagCount(tag){let n=0;for(const s of this.chestInv())if(s&&ITEMS[s.id]&&(ITEMS[s.id].tags||[]).includes(tag))n+=s.n;return n;},
+ /* 상자에 이 아이템이 들어갈 자리가 있나 (빈 칸 또는 덜 찬 같은 묶음) */
+ fits(id){const st=ITEMS[id]&&ITEMS[id].stack||1;for(const s of this.chestInv())if(!s||(s.id==id&&s.n<st))return true;return false;},
  has(ins){for(const k in ins){if(k[0]=='#'){if(this.tagCount(k.slice(1))<ins[k])return false;}else if(BASE.have(k)<ins[k])return false;}return true;},
  takeIns(ins){if(!this.has(ins))return false;
   for(const k in ins){if(k[0]!='#'){BASE.take(k,ins[k]);continue;}
@@ -49,29 +60,34 @@ const PETWORK={
  /* ---------- 대상 캐시 (구역 안, 0.5초마다 한 번만 전체 스캔) ---------- */
  scan(){
   if(this._cache&&this.clk-this._cacheT<.5)return this._cache;
-  const z=BASE.zoneTiles&&BASE.zoneTiles(),L=G.layers.s,C={wood:[],mine:[],farm:[]};this._cache=C;this._cacheT=this.clk;if(!z)return C;
-  const x0=Math.max(0,z.x-z.r-1),x1=Math.min(L.w-1,z.x+z.r+1),y0=Math.max(0,z.y-z.r-1),y1=Math.min(L.h-1,z.y+z.r+1),sea=gSeason();
-  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const o=L.o[ty*L.w+tx];if(!o)continue;const d=OBJ[o];if(!d||d.act||(d.tool!='axe'&&d.tool!='pick'))continue;
-   if(d.seasons&&!d.seasons.includes(sea))continue;if(!BASE.inZone(tx*TS+8,ty*TS+8))continue;(d.tool=='axe'?C.wood:C.mine).push({tx,ty,o,tr:d.tier||0});}
+  const z=BASE.zoneTiles&&BASE.zoneTiles(),L=G.layers.s,C={wood:[],mine:[],farm:[],gather:[]};this._cache=C;this._cacheT=this.clk;if(!z)return C;
+  const x0=Math.max(0,z.x-z.r-1),x1=Math.min(L.w-1,z.x+z.r+1),y0=Math.max(0,z.y-z.r-1),y1=Math.min(L.h-1,z.y+z.r+1),sea=gSeason(),bm=RT.bmap;C.gather=[];
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const o=L.o[ty*L.w+tx];if(!o)continue;const d=OBJ[o];if(!d||d.act)continue;
+   const hand=d.tool!='axe'&&d.tool!='pick'&&this.handOK(d);if(d.tool!='axe'&&d.tool!='pick'&&!hand)continue;
+   if(d.seasons&&!d.seasons.includes(sea))continue;if(!BASE.inZone(tx*TS+8,ty*TS+8))continue;
+   if(hand){if(!(bm&&bm[ty*L.w+tx]))C.gather.push({tx,ty,o,tr:0});continue;}
+   (d.tool=='axe'?C.wood:C.mine).push({tx,ty,o,tr:d.tier||0});}
   for(const k in G.farms){const[tx,ty]=k.split(',').map(Number);if(BASE.inZone(tx*TS+8,ty*TS+8))C.farm.push({tx,ty,k});}
   return C;},
  /* ---------- 일 찾기 ---------- */
  jobsFor(p){
-  const ap=PETS.apt(p)||{};let list;
-  if(p.job&&p.job!='auto')list=[p.job];else list=this.JOBS.filter(j=>(ap[j]||0)>0).sort((a,b)=>(ap[b]||0)-(ap[a]||0));
-  return list.filter(j=>(ap[j]||0)>0&&this.spd(p,j)>0);},
+  let list;
+  if(p.job&&p.job!='auto')list=[p.job];else list=this.JOBS.filter(j=>this.apt(p,j)>0).sort((a,b)=>this.apt(p,b)-this.apt(p,a));
+  return list.filter(j=>this.JOBS.includes(j)&&this.apt(p,j)>0&&this.spd(p,j)>0);},
  find(p){
   for(const job of this.jobsFor(p)){
    let t=null;
-   const full=!!p.cur.full; // 상자가 가득 찼다: 물건을 만드는 일(채집·채굴·수확·제작)은 멈추고 심기·물주기·옮기기만 한다
-   if(full&&(job=='wood'||job=='mine'||job=='craft'||job=='fire'))continue;
-   if(job=='wood'||job=='mine')t=this.findObj(p,job);else if(job=='farm')t=this.findFarm(p,full);else if(job=='carry')t=this.findDrop(p);else t=this.findOrder(p,job);
+   const full=!!p.cur.full; // 상자가 가득 찼다: 물건을 만드는 일(채집·채굴·수확)은 멈추고 심기·물주기·옮기기만 한다
+   if(full&&(job=='wood'||job=='mine'||job=='gather'))continue;
+   if(job=='wood'||job=='mine'||job=='gather')t=this.findObj(p,job);else if(job=='farm')t=this.findFarm(p,full);else if(job=='carry')t=this.findDrop(p);else t=this.findOrder(p,job);
    if(t){t.job=job;t.ph='walk';t.t=0;t.prog=0;t.stuck=0;t.scanT=0;if(p.cur.full){t.full=true;t.holdT=p.cur.holdT||0;}this.release(p);p.cur=t;this.claim(p,t.key);return true;}}
   return false;},
  nearest(p,list,keyf,ok){let best=null,bd=1e9;for(const e of list){const k=keyf(e);if(!this.free(p,k))continue;if(ok&&!ok(e))continue;const d=Math.abs(e.tx*TS+8-p.x)+Math.abs(e.ty*TS+8-p.y);if(d<bd){bd=d;best=e;}}return best;},
  findObj(p,job){
-  const C=this.scan(),L=G.layers.s,tier=PETS.tier(p,job)||0,list=job=='wood'?C.wood:C.mine;
-  const e=this.nearest(p,list,e=>'o:'+e.tx+','+e.ty,e=>e.tr<=tier&&L.o[L.i(e.tx,e.ty)]==e.o);
+  const C=this.scan(),L=G.layers.s,tier=job=='gather'?9:PETS.tier(p,job)||0,list=job=='wood'?C.wood:job=='mine'?C.mine:C.gather;
+  const fit={},room=id=>fit[id]!=null?fit[id]:(fit[id]=this.fits(id));
+  // 채집: 상자에 자리가 없는 것은 따지 않는다 (바닥에 쏟지 않게)
+  const e=this.nearest(p,list,e=>'o:'+e.tx+','+e.ty,e=>e.tr<=tier&&L.o[L.i(e.tx,e.ty)]==e.o&&(job!='gather'||OBJ[e.o].drops.every(d=>d[3]!=null||room(d[0]))));
   return e?{kind:'obj',key:'o:'+e.tx+','+e.ty,tx:e.tx,ty:e.ty,o:e.o}:null;},
  seedFor(p,f){ // 상자 씨앗 중 심을 수 있는 것
   for(const s of this.chestInv()){if(!s)continue;const it=ITEMS[s.id];if(!it||!it.crop||!CROPS[it.crop])continue;if(!f.prot&&!CROPS[it.crop].seasons.includes(gSeason()))continue;if(BASE.have(s.id)>0)return s.id;}return null;},
@@ -142,7 +158,7 @@ const PETWORK={
   const px=cur.kind=='drop'?cur.x:cur.kind=='station'?null:cur.tx*TS+8,py=cur.kind=='drop'?cur.y:cur.kind=='station'?null:cur.ty*TS+(cur.kind=='obj'?10:8);
   if(cur.ph=='walk'){
    let r;
-   if(cur.kind=='station'){const b=G.blds.find(q=>q.id==cur.bid);const[sx,sy]=this.bcenter(b);r=this.gap(p.x,p.y,b)<=9?1:this.walk(p,sx,sy,dt,mul,0);if(r==0&&this.gap(p.x,p.y,b)<=9)r=1;}
+   if(cur.kind=='station'){const b=G.blds.find(q=>q.id==cur.bid);const[sx,sy]=this.bcenter(b);const g0=this.gap(p.x,p.y,b);r=g0<=12?1:this.walk(p,sx,sy,dt,mul,0);const g1=this.gap(p.x,p.y,b);if(r==0&&g1<=12)r=1;else if(r==2&&g1<=24)r=1;}
    else r=this.walk(p,px,py,dt,mul,cur.kind=='obj'?15:cur.kind=='farm'?4:3);
    p.state='walk';p.bob=0;
    if(r==2){this.bad[cur.key]=this.clk+30;this.release(p);this.reset(p,true);return;}
@@ -175,12 +191,12 @@ const PETWORK={
    const L=G.layers.s,i=L.i(cur.tx,cur.ty),d=OBJ[cur.o];if(!d){this.reset(p,true);return;}
    const hp0=L.hp.has(i)?L.hp.get(i):d.hits;cur.prog=Math.min(1,Math.max(0,1-hp0/d.hits)+Math.min(1,cur.t)/d.hits);
    if(cur.t<1)return;cur.t-=1;
-   const pow=Math.max(1,PETS.tier(p,cur.job)||1),hp=hp0-pow,x=cur.tx*TS+8,y=cur.ty*TS+6;
+   const hand=cur.job=='gather',pow=hand?1:Math.max(1,PETS.tier(p,cur.job)||1),hp=hp0-pow,x=cur.tx*TS+8,y=cur.ty*TS+6;
    RT.shake.set(G.lk+i,.18);
-   if(this.near(p)){spawnParts(x,y,d.tool=='axe'?'#a8743c':'#9a9da6',4);if(typeof sfx=='function')sfx(d.tool=='pick'?'mine':'chop');}
+   if(this.near(p)){spawnParts(x,y,hand?'#5ab84a':d.tool=='axe'?'#a8743c':'#9a9da6',4);if(typeof sfx=='function')sfx(hand?'pick':d.tool=='pick'?'mine':'chop');}
    if(hp>0){L.hp.set(i,hp);return;}
    L.hp.delete(i);
-   for(const[id,a,b,ch]of d.drops){if(ch!=null&&Math.random()>ch)continue;const n=rint(Math.random,a,b);if(n>0)this.deposit(p,id,n,x,y);}
+   for(const[id,a,b,ch]of d.drops){if(ch!=null&&Math.random()>ch)continue;const n=rint(Math.random,a,b);if(n>0)this.deposit(p,id,n,x,y,hand?1:undefined);}
    if(d.sp&&Math.random()<d.sp.ch){try{const ctx={reg:L.reg(cur.tx,cur.ty),depth:L.depth};let cl=null;
     if(d.sp.id)cl=COLL_BY_ID[d.sp.id];else if(d.sp.src)cl=rollColl(q=>q.src==d.sp.src,{...ctx,anyReg:d.sp.src!='shell'});else cl=rollColl(q=>q.cat==d.sp.cat&&(q.src=='spawn'||q.src=='mine'||q.src=='dig'||q.src=='ruin'),ctx);
     if(cl)this.deposit(p,cl.id,1,x,y);}catch(e){}}

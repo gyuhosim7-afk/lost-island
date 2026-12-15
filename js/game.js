@@ -52,8 +52,8 @@ function houseInterior(b,tx,ty){return tx>=b.x+1&&tx<=b.x+4&&ty>=b.y+1&&ty<=b.y+
 function bldSolidAt(b,tx,ty){const d=BLD[b.t];if(d.house){if(houseInterior(b,tx,ty))return false;if(ty==b.y+4&&tx==b.x+1+b.rot)return false;return true;}return!!d.solid;}
 function rebuildBmap(){const L=surf();RT.bmap=new Int32Array(L.w*L.h);const order=G.blds.map((b,i)=>[b,i]).sort((a,b)=>(BLD[b[0].t].house?1:0)-(BLD[a[0].t].house?1:0));
  for(const[b,i]of order){const d=BLD[b.t];for(let y=0;y<d.h;y++)for(let x=0;x<d.w;x++){const tx=b.x+x,ty=b.y+y;const cur=RT.bmap[L.i(tx,ty)];if(cur&&BLD[G.blds[cur-1].t].house&&!d.house){RT.bmap[L.i(tx,ty)]=i+1;}else if(!cur)RT.bmap[L.i(tx,ty)]=i+1;}}}
-function solidAt(tx,ty,who){const L=curL();if(!L.in(tx,ty))return true;const i=L.i(tx,ty),t=L.t[i];
- if(t==T.WALL||t==T.VOID)return true;if(t==T.DEEP&&!(G.lk=='s'&&bldOnWater(tx,ty)))return true;if(who=='cre'&&(t==T.WATER||t==T.POND))return true;
+function solidAt(tx,ty,who){const L=curL();let mt=null;if(who=='p'&&typeof MOUNT!='undefined'&&G.p.mount){mt=MOUNT.solid(L,tx,ty,L.tile(tx,ty));if(mt===true||mt===false)return mt;}if(!L.in(tx,ty))return true;const i=L.i(tx,ty),t=L.t[i];
+ if(t==T.WALL||t==T.VOID)return true;if(t==T.DEEP&&mt!='deep'&&!(G.lk=='s'&&bldOnWater(tx,ty)))return true;if(who=='cre'&&(t==T.WATER||t==T.POND))return true;
  const o=L.o[i];if(o&&OBJ[o].solid)return true;const b=bldAt(tx,ty);if(b){if(who=='cre'&&BLD[b.t].house)return true;if(bldSolidAt(b,tx,ty))return true;}if(G.lk=='s'&&G.blk&&BLK.solid(tx,ty,who))return true;return false;}
 /* 다리·데크: 물 위에 놓인 바닥 건물 */
 function bldOnWater(tx,ty){const b=bldAt(tx,ty);return!!(b&&BLD[b.t].water);}
@@ -169,7 +169,7 @@ function survival(dt,sleeping){const p=G.p,run=p.anim=='run',k=sleeping?.3:1,hot
  let target=clamp(50+(envTemp()-20)*1.7,0,100);target+=(50-target)*A.warm;p.tmp+=(target-p.tmp)*Math.min(1,dt*(target<p.tmp?.015:.05));
  let dh=0;if(p.hun>35&&p.thi>30&&p.tmp>25&&p.tmp<75)dh+=.5*(sleeping?2:1);if(p.hun<=0)dh-=.6;if(p.thi<=0)dh-=.9;if(p.tmp<18)dh-=p.tmp<6?1.3:.5;if(p.tmp>84)dh-=.5;if(p.sick>0){p.sick-=dt;dh-=.25;}dh+=A.hpReg;
  p.hp=clamp(p.hp+dh*dt,0,100);if(p.hp<=0)die();}
-function speedMul(){const p=G.p;let m=1+accStats().spd;if(p.thi<20)m*=.8;if(p.fat>75)m*=.82;if(p.hun<10)m*=.9;const L=curL(),[tx,ty]=pTile(),t=L.tile(tx,ty);if((t==T.WATER||t==T.POND)&&!(G.lk=='s'&&bldOnWater(tx,ty)))m*=.55;if(t==T.SNOW||t==T.SWAMP)m*=.88;if(t==T.PATH||(bldAt(tx,ty)&&BLD[bldAt(tx,ty).t].tile))m*=1.15;return m;}
+function speedMul(){const p=G.p;let m=1+accStats().spd;if(p.thi<20)m*=.8;if(p.fat>75)m*=.82;if(p.hun<10)m*=.9;const L=curL(),[tx,ty]=pTile(),t=L.tile(tx,ty);if(typeof MOUNT!='undefined'&&G.p.mount&&MOUNT.on)return m*MOUNT.mul(t);if((t==T.WATER||t==T.POND)&&!(G.lk=='s'&&bldOnWater(tx,ty)))m*=.55;if(t==T.SNOW||t==T.SWAMP)m*=.88;if(t==T.PATH||(bldAt(tx,ty)&&BLD[bldAt(tx,ty).t].tile))m*=1.15;return m;}
 function die(){if(G.p.dead)return;G.p.dead=true;sfx('hurt');
  if(G.hard&&!NET.room){UI.toast('쓰러졌습니다...','big');setTimeout(()=>{deleteSave().then(()=>{UI.story([`${gDay()}일째, 당신의 생존 기록은 여기서 끝났습니다.`,`도감 ${Object.keys(G.dex).length}종 · 연구 레벨 ${rlvl()}`,'하드코어 모드에서는 죽으면 다시 시작해야 합니다.'],'처음으로');$('#story button').onclick=()=>location.href=location.pathname;});},1200);return;}
  const lost=dropGrave();UI.toast(lost?`쓰러졌습니다... 가진 물건 ${lost}개를 모두 쓰러진 자리에 떨궜습니다. 5분 안에 되찾지 못하면 사라집니다! (지도의 ✚)`:'쓰러졌습니다... 정신을 차려보니 거점으로 돌아와 있습니다.','big');

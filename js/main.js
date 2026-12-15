@@ -8,9 +8,9 @@ let autosaveTimer=0;
 function beginGame(){accDirty();$('#title').classList.remove('show');$('#game-ui').classList.add('show');rebuildBmap();RT.cre=[];RT.bugs=[];RT.nodes=[];UI.dirty();UI.drawHUD();resize();
  if(!autosaveTimer)autosaveTimer=setInterval(()=>saveGame(false),5000);}
 let last=performance.now(),fpsA=0,fpsN=0,FPS=60;
-function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);FXR.update(dt);UI.update(dt);netTick(dt);}catch(e){console.error(e);}}UPD.tick(dt);render();perfTick((t-last0)/1000);
+function loop(t){const last0=last,dt=Math.min(.05,(t-last)/1000);last=t;if(G){try{update(dt);if(typeof MOUNT!='undefined')MOUNT.tick(dt);FXR.update(dt);UI.update(dt);netTick(dt);}catch(e){console.error(e);}}UPD.tick(dt);render();perfTick((t-last0)/1000);
  if(G){CX.setTransform(1,0,0,1,0,0);drawFloats();}fpsA+=dt;fpsN++;if(fpsA>1){FPS=Math.round(fpsN/fpsA);fpsA=0;fpsN=0;}requestAnimationFrame(loop);}
-function drawFloats(){CX.font='bold 13px "Galmuri11",monospace';CX.textAlign='center';for(const f of RT.floats){const x=(f.x-RT.cam.x)*SCALE,y=(f.y-RT.cam.y)*SCALE-f.t*10;CX.globalAlpha=1-f.t/1.3;CX.lineWidth=3;CX.strokeStyle='#000';CX.strokeText(f.s,x,y);CX.fillStyle=f.col;CX.fillText(f.s,x,y);}CX.globalAlpha=1;CX.textAlign='left';}
+function drawFloats(){CX.font='bold 12px "Galmuri11",monospace';CX.textAlign='center';for(const f of RT.floats){const x=Math.round((f.x-RT.cam.x)*SCALE),y=Math.round((f.y-RT.cam.y)*SCALE-f.t*10);CX.globalAlpha=1-f.t/1.3;CX.lineWidth=4;CX.lineJoin='miter';CX.strokeStyle='#0e1019';CX.strokeText(f.s,x,y);CX.fillStyle=f.col;CX.fillText(f.s,x,y);}CX.globalAlpha=1;CX.textAlign='left';}
 /* 입력 */
 const TABKEY={KeyI:'inv',KeyC:'craft',KeyB:'build',KeyP:'pets',KeyH:'base',KeyK:'dex',KeyR:'research',KeyM:'map',Tab:'inv'};
 addEventListener('keydown',e=>{if(!G||e.target.tagName=='INPUT')return;initAudio();RT.keys[e.code]=true;const k=e.code;
@@ -22,7 +22,8 @@ addEventListener('keydown',e=>{if(!G||e.target.tagName=='INPUT')return;initAudio
  if(UI.tab)return;
  if(/^Digit[1-8]$/.test(k)){G.p.sel=+k[5]-1;UI.dirty();}
  if(k=='Space'||k=='KeyJ'){if(!e.repeat)useSel();e.preventDefault();}
- if(k=='KeyE'&&e.shiftKey){if(!e.repeat&&!UI.tab&&!RT.place){const tg=findTarget();if(tg.bld)UI.pickupBld(tg.bld);else UI.toast('옮길 건물 가까이에서 Shift+E를 누르세요');}e.preventDefault();return;}
+ if(k=='KeyE'&&e.shiftKey){if(!e.repeat&&!UI.tab&&!RT.place){const tg=findTarget();if(tg.bld)UI.pickupBld(tg.bld);else UI.toast('옮길 건물 가까이에서 Shift+E를 누른다.');}e.preventDefault();return;}
+ if(k=='KeyT'){if(!e.repeat&&typeof MOUNT!='undefined')MOUNT.toggle();e.preventDefault();return;}
  if(k=='KeyE'||k=='KeyF'){if(!e.repeat)interact();}
  if(k=='KeyQ'){const s=INV.sel();if(s){INV.remove(s.id,1);dropItem(s.id,1);RT.drops[RT.drops.length-1].t=RT.time+1;}}});
 addEventListener('keyup',e=>{RT.keys[e.code]=false;});

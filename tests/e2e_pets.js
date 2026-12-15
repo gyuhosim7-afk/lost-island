@@ -262,6 +262,29 @@ ok('F2: tick is a no-op in multiplayer rooms',f2f.unchanged);
 const f2g=await ev(()=>{const st=BASE.stationed();const q=st[0];const k='9,9';const stg=[];G.farms[k]={c:'wheat',st:1,t:0,w:0};const cr=CROPS.wheat||CROPS[Object.keys(CROPS)[0]];G.farms[k].c=CROPS.wheat?'wheat':Object.keys(CROPS)[0];const f=G.farms[k];
  const fa=PETWORK.farmAct(q,f);f.w=f.st+1;const fb=PETWORK.farmAct(q,f);delete G.farms[k];return{first:fa,afterWater:fb};});
 ok('F2: watering is once per growth stage (farmAct stops offering water)',f2g.first=='water'&&f2g.afterWater!='water',f2g);
+// M1 gather: 채집 펫이 구역 안 맨손 오브젝트(돌멩이·조개·유목)를 따서 상자로, 오브젝트는 플레이어와 같은 resp 로 다시 자란다
+const m1=await ev(()=>{const inv=BASE.inv();for(let i=0;i<inv.length;i++)inv[i]=null;RT.drops=[];setHour(9);const L=surf(),c=BASE.core(),z=BASE.zoneTiles();
+ let q=BASE.stationed().find(o=>PETWORK.apt(o,'gather')>0);if(!q){q=G.pets.find(o=>!o.base&&PETWORK.apt(o,'gather')>0);if(q){const s0=BASE.stationed()[0];if(s0)BASE.station(s0.id,false);BASE.station(q.id,true);}}
+ if(!q)return{noPet:true};
+ for(const o of BASE.stationed()){o.full=100;o.job=o===q?'gather':'craft';PETWORK.reset(o);}c.data.orders=[];
+ // 구역 안 기존 맨손 오브젝트를 치우고 시험용 3개를 놓는다 (다른 시험 결과와 섞이지 않게)
+ for(let y=z.y-z.r;y<=z.y+z.r;y++)for(let x=z.x-z.r;x<=z.x+z.r;x++){if(!L.in(x,y))continue;const d=OBJ[L.obj(x,y)];if(d&&PETWORK.handOK(d)&&BASE.inZone(x*TS+8,y*TS+8))L.o[L.i(x,y)]=0;}
+ const kinds=['pebble','shell','driftwood'],put=[];
+ for(let r=3;r<8&&put.length<3;r++)for(let dy=-r;dy<=r&&put.length<3;dy++)for(let dx=-r;dx<=r&&put.length<3;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=r)continue;const X=c.x+dx,Y=c.y+dy;
+  if(!isFree(L,X,Y)||!BASE.inZone(X*TS+8,Y*TS+8)||put.some(p=>Math.abs(p.x-X)+Math.abs(p.y-Y)<3))continue;const k=kinds[put.length];L.o[L.i(X,Y)]=OID[k];put.push({x:X,y:Y,i:L.i(X,Y),o:OID[k],k});}
+ PETWORK._cache=null;const jobs=PETWORK.jobsFor(q);
+ let secs=0;for(;secs<120;secs++){run(1);if(put.every(p=>L.o[p.i]!=p.o))break;}
+ const gone=put.filter(p=>L.o[p.i]!=p.o).length,inResp=put.filter(p=>L.resp.some(r=>r.i==p.i&&r.o==p.o)).length;
+ const sh=BASE.inv().filter(s=>s&&s.id=='shell');
+ const res={pet:q.name,jobs,put:put.length,gone,secs,inResp,stone:BASE.have('stone'),shell:BASE.have('shell'),wood:BASE.have('wood'),shellF:sh.map(s=>+(s.f??1).toFixed(2)),exp:q.exp,lvl:q.level};
+ // 리스폰: resp 시간을 앞당기고 펫은 다른 일로 돌려 둔 채 원래 오브젝트로 돌아오는지
+ q.job='craft';PETWORK.reset(q);for(const r of L.resp)if(put.some(p=>p.i==r.i))r.t=G.time+.5;run(3);res.back=put.filter(p=>L.o[p.i]==p.o).length;
+ // 상자 가득: 채집하지 않는다
+ for(let i=0;i<inv.length;i++)inv[i]={id:'stone',n:ITEMS.stone.stack};q.job='gather';PETWORK.reset(q);PETWORK._cache=null;run(25);res.fullKept=put.filter(p=>L.o[p.i]==p.o).length;res.spill=RT.drops.filter(d=>d.pet).length;
+ for(let i=0;i<inv.length;i++)inv[i]=null;q.job='auto';return res;});
+ok('M1 gather: pet picks hand objects (pebble/shell/driftwood) into chest',!m1.noPet&&m1.put==3&&m1.gone==3&&m1.stone>0&&m1.shell>0&&m1.wood>0&&m1.jobs.includes('gather'),m1);
+ok('M1 gather: fresh perishables, respawn via resp like player pick',m1.inResp==3&&m1.back==3&&m1.shellF.length>0&&m1.shellF.every(f=>f>=.9),{inResp:m1.inResp,back:m1.back,shellF:m1.shellF});
+ok('M1 gather: full chest stops gathering',m1.fullKept==3&&m1.spill==0,{fullKept:m1.fullKept,spill:m1.spill});
 // ---- 콘솔 오류
 ok('zero console/page errors',errs.length==0,errs.slice(0,8));
 console.log(`\n${pass} passed, ${fail} failed`);if(fail)console.log('FAILED:',fails.join(' | '));
