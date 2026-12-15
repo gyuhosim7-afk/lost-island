@@ -8,13 +8,13 @@ const itemIc=id=>ITEMS[id]?ITEMS[id].ic:'ic:stone';
 function insHTML(ins){return Object.entries(ins).map(([k,n])=>{let have,nm,ic;if(k[0]=='#'){have=INV.countTag(k.slice(1));nm=k=='#dye'?'염료 재료':'물고기';ic=k=='#dye'?'ic:dye:#c060ff':'ic:fishc';}else{have=INV.count(k);nm=ITEMS[k].name;ic=ITEMS[k].ic;}
  return`<span class="ing ${have>=n?'ok':'no'}" title="${esc(nm)}">${img(ic,18)}${esc(nm)} ${have}/${n}</span>`;}).join('');}
 const STNAME={workbench:'작업대',campfire:'모닥불',forge:'대장간',processor:'광물 가공기',lab:'연구실',advlab:'고급 연구 시설'};
-const TABS=[['inv','인벤토리','I'],['craft','제작','C'],['build','건축','B'],['pets','펫','P'],['dex','도감','K'],['research','연구','R'],['map','지도','M'],['settings','설정','Esc']];
+const TABS=[['inv','인벤토리','I'],['craft','제작','C'],['build','건축','B'],['pets','펫','P'],['base','거점','H'],['dex','도감','K'],['research','연구','R'],['map','지도','M'],['settings','설정','Esc']];
 const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',dexReg:-1,dexSel:null,invSel:null,store:null,mapZ:2,drag:null},
  blocking(){return!!(this.tab||this.storyOn);},
  dirty(){this._d=true;},
  init(){
   this.hud=$('#hud');this.hot=$('#hotbar');this.panel=$('#panel');this.toasts=$('#toasts');this.mini=$('#mini');this.mctx=this.mini.getContext('2d');
-  $('#menubtns').innerHTML=TABS.map(([k,n,h])=>`<button data-tab="${k}" title="${n} (${h})">${img(k=='inv'?'ic:bag':k=='craft'?'ic:axe:stone':k=='build'?'ic:plank':k=='pets'?'ic:heart':k=='dex'?'ic:tablet':k=='research'?'ic:crystal:#7fe0ff':k=='map'?'ic:rope':'ic:gear',20)}<span>${n}</span></button>`).join('');
+  $('#menubtns').innerHTML=TABS.map(([k,n,h])=>`<button data-tab="${k}" title="${n} (${h})">${img(k=='inv'?'ic:bag':k=='craft'?'ic:axe:stone':k=='build'?'ic:plank':k=='pets'?'ic:heart':k=='base'?'ic:torch':k=='dex'?'ic:tablet':k=='research'?'ic:crystal:#7fe0ff':k=='map'?'ic:rope':'ic:gear',20)}<span>${n}</span></button>`).join('');
   $('#menubtns').insertAdjacentHTML('beforeend',`<button data-blk="1" id="mb-blk" title="블록 건축 (G)">${img('bw:wood:0',20)}<span>블록</span></button>`);
   $('#menubtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.blk){BLK.toggle();return;}this.toggle(b.dataset.tab);};
   this.mini.onclick=()=>this.toggle('map');
@@ -42,12 +42,12 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  renderPanel(){const t=this.tab;if(!t)return;const head=`<div class="phead"><div class="ptabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${k==t?'on':''}">${n}</button>`).join('')}</div><button class="x" data-act="close">✕</button></div>`;
   let body='';try{body=this['P_'+t]();}catch(e){console.error(e);body='<p>오류: '+esc(e.message)+'</p>';}
   const sc=this.panel.querySelector('.pbody');const keep=sc?sc.scrollTop:0;const sc2=this.panel.querySelector('.scroll2');const keep2=sc2?sc2.scrollTop:0;
-  this.panel.innerHTML=`<div class="pwin pw-${t}">${head}<div class="pbody">${body}</div></div>`;const nb=this.panel.querySelector('.pbody');if(nb&&this.keepScroll)nb.scrollTop=keep;const n2=this.panel.querySelector('.scroll2');if(n2&&this.keepScroll)n2.scrollTop=keep2;this.keepScroll=false;
+  this.panel.innerHTML=`<div class="pwin pw-${t}">${head}<div class="pbody">${body}</div></div>`;const ks=this.keepScroll||(t=='base'&&sc&&!!this.panel.querySelector('.pw-base')&&this.st.baseSeen);this.st.baseSeen=t=='base';const nb=this.panel.querySelector('.pbody');if(nb&&ks)nb.scrollTop=keep;const n2=this.panel.querySelector('.scroll2');if(n2&&ks)n2.scrollTop=keep2;this.keepScroll=false;
   if(t=='map')this.drawMap();if(t=='dex'&&this.st.dexSel)this.animDex();},
  onPanelInput(e){const t=e.target;if(t.id=='vol'){VOL=+t.value/100;localStorage.setItem('li_vol',VOL);setVolumes();}if(t.id=='mvol'){MVOL=+t.value/100;localStorage.setItem('li_mvol',MVOL);setVolumes();}if(t.id=='avol'){AVOL=+t.value/100;localStorage.setItem('li_avol',AVOL);setVolumes();}if(t.id=='zoom'){ZOOM=+t.value/100;localStorage.setItem('li_zoom',ZOOM);resize();}},
  onPanelClick(e){const b=e.target.closest('[data-tab],[data-act],[data-slot]');if(!b)return;
   if(b.dataset.tab&&b.closest('.ptabs')){this.open(b.dataset.tab);return;}
-  if(b.dataset.slot!=null&&!b.dataset.act){const from=b.dataset.from||'p',i=+b.dataset.slot;if(this.tab=='store'){this.transfer(from,i);return;}this.st.invSel=i;this.keepScroll=true;this.renderPanel();return;}
+  if(b.dataset.slot!=null&&!b.dataset.act){const from=b.dataset.from||'p',i=+b.dataset.slot;if(this.tab=='store'||this.tab=='base'){this.transfer(from,i);return;}this.st.invSel=i;this.keepScroll=true;this.renderPanel();return;}
   const a=b.dataset.act,v=b.dataset.v;this.keepScroll=true;
   switch(a){case'close':this.close();return;
    case'jw':jewelAct(v);return;
@@ -82,6 +82,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
    case'take':this.transfer('s',+v);break;
    case'stall':{const b=this.st.store;for(let i=0;i<b.data.inv.length;i++)if(b.data.inv[i])this.transfer('s',i);break;}
    case'putall':{for(let i=8;i<G.p.cap;i++){const s=G.p.inv[i];if(s&&ITEMS[s.id].type!='tool'&&ITEMS[s.id].type!='weapon')this.transfer('p',i);}break;}
+   default:if(typeof PETUI!='undefined'&&PETUI.act)PETUI.act(a,v,b);
   }
   this.dirty();this.renderPanel();},
  moveSlot(fa,ia,fb,ib){const A=fa=='p'?G.p.inv:this.st.store&&this.st.store.data.inv,B=fb=='p'?G.p.inv:this.st.store&&this.st.store.data.inv;if(!A||!B)return;if(fa=='p'&&ia>=G.p.cap||fb=='p'&&ib>=G.p.cap)return;
@@ -186,7 +187,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
  cancelPlace(){RT.place=null;RT.demolish=false;RT.moveMode=false;this.hidePlacebar();},
  hidePlacebar(){$('#placebar').classList.remove('show');},
  /* ---------- HUD ---------- */
- hudT:0,update(dt){if(!G)return;this.hudT-=dt;if(this.hudT<=0){this.hudT=.2;this.drawHUD();roomBadge();tutBox();}if(this._d){this._d=false;this.drawHot();if(this.tab&&this.tab!='map'&&!this.st.drag&&!(this.tab=='settings'))this.renderPanel();}
+ hudT:0,update(dt){if(!G)return;if(typeof PETUI!='undefined')PETUI.sync(dt);this.hudT-=dt;if(this.hudT<=0){this.hudT=.2;this.drawHUD();roomBadge();tutBox();}if(this._d){this._d=false;this.drawHot();if(this.tab&&this.tab!='map'&&!this.st.drag&&!(this.tab=='settings'))this.renderPanel();}
   this.miniT=(this.miniT||0)-dt;if(this.miniT<=0){this.miniT=.4;this.drawMini();}},
  drawHUD(){const p=G.p,h=gHour(),w=curL().depth?'cave':pWeather();const bar=(ic,v,col,lbl,warn)=>`<div class="bar ${warn?'warn':''}">${img('ui:'+ic,16)}<div class="bt"><div style="width:${clamp(v,0,100)}%;--c:${col}"></div></div><span>${lbl}</span></div>`;
   const tcol=p.tmp<25?'#5fb0ff':p.tmp>75?'#ff7040':'#7fe08a';

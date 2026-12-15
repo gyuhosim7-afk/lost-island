@@ -154,6 +154,7 @@ function bldAct(b){const d=BLD[b.t];
  if(b.t=='jewel'){UI.open('jewel');return;}
  if(d.bed){sleep(b);return;}
  if(b.t=='generator'){const fu=INV.count('coal')?'coal':INV.count('wood')?'wood':null;if(!fu){UI.toast(`연료 ${Math.ceil(b.data.fuel)}초 남음. 석탄이나 나무를 넣으세요.`);return;}INV.remove(fu,1);b.data.fuel+=fu=='coal'?120:40;sfx('craft');UI.toast(`연료 투입 (남은 시간 ${Math.ceil(b.data.fuel)}초)`,'ok');return;}
+ if(b.t=='basecore'){UI.open('base');return;}
  if(d.store){if(d.power&&!powered(b))UI.toast('전력이 공급되지 않아 작동 중지 상태입니다.','warn');UI.openStore(b);return;}
  if(d.station){if(d.power&&!powered(b)){UI.toast('전력이 필요합니다. 근처(10칸)에 연료가 든 발전기를 두세요.','warn');return;}UI.open(d.station=='lab'||d.station=='advlab'?'research':'craft',d.station);return;}
  if(d.house){UI.toast('나무집: 안에서는 비바람이 들지 않고 따뜻하다.');return;}

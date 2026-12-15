@@ -61,7 +61,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
    if(RT.obs&&RT.obs.c===c){const a=RT.obs.t/1.4;CX.strokeStyle='#fff';CX.lineWidth=1.5;CX.beginPath();CX.arc(c.x,c.y-sp.W-6,4,-Math.PI/2,-Math.PI/2+a*6.28);CX.stroke();}}]);}
  // 동행 펫: 기존 야생 생물 스프라이트·애니메이션을 그대로 재사용
  for(const pet of (G.pets||[])){if(pet.lk!=G.lk||pet.x<cx-40||pet.x>cx+VW+40||pet.y<cy-40||pet.y>cy+VH+60)continue;const pc=COLL_BY_ID[pet.speciesId];if(!pc||!pc.cre)continue;const sp=pc.cre;
-  ents.push([pet.y,()=>{CX.drawImage(SPR.get('shadow'),Math.round(pet.x-8*sp.W/16),Math.round(pet.y-4*sp.W/16),16*sp.W/16,8*sp.W/16);drawAt(SPR.get('cre:'+pet.speciesId+':'+(pet.dir||0)+':'+(pet.f||0)),pet.x,pet.y);if(pet.task&&pet.task!='idle'&&Math.sin(RT.time*4)>0){CX.fillStyle='#ffe080';CX.fillRect(Math.round(pet.x)-1,Math.round(pet.y-sp.W-5),3,3);}}]);}
+  ents.push([pet.y,()=>{CX.drawImage(SPR.get('shadow'),Math.round(pet.x-8*sp.W/16),Math.round(pet.y-4*sp.W/16),16*sp.W/16,8*sp.W/16);drawAt(SPR.get('cre:'+pet.speciesId+':'+(pet.dir||0)+':'+(pet.f||0)),pet.x,pet.y);if(typeof PETUI!='undefined')PETUI.bubble(pet,pet.x,pet.y-sp.W-3);}]);}
  // 플레이어
  ents.push([p.y,()=>drawPlayerEnt(p,lights)]);
  if(RT.drops)for(const d of RT.drops)if(d.lk==G.lk)ents.push([d.y,()=>drawAt(SPR.get(ITEMS[d.id].ic),d.x,d.y+Math.sin(RT.time*4)*1)]);
@@ -80,7 +80,7 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
  // 파티클
  for(const q of RT.parts){if(q.lk!=G.lk)continue;const a=1-q.t/q.life;CX.globalAlpha=a;if(q.kind=='z'){CX.fillStyle='#fff';CX.font='6px sans-serif';CX.fillText('z',q.x,q.y);}else if(q.kind=='heart'){R(CX,q.col,q.x-1,q.y,1,1);R(CX,q.col,q.x+1,q.y,1,1);R(CX,q.col,q.x-1,q.y+1,3,1);R(CX,q.col,q.x,q.y+2,1,1);}
   else if(q.kind=='star'){R(CX,q.col,q.x-1,q.y,3,1);R(CX,q.col,q.x,q.y-1,1,3);}else R(CX,q.col,q.x,q.y,1.5,1.5);}CX.globalAlpha=1;
- FXR.drawWorld(CX);VLT.drawTop();drawTutArrow(CX);
+ FXR.drawWorld(CX);VLT.drawTop();if(typeof PETUI!='undefined')PETUI.drawWorld();drawTutArrow(CX);
  // 대상 표시 / 건설 미리보기
  if(!RT.place&&!RT.demolish&&!BLK.on&&!p.sleeping&&!UI.blocking()){const tg=findTarget();let hx=null,hy=null;if(tg.cre){hx=tg.cre.x-8;hy=tg.cre.y-tg.cre.sp.W;}else if(tg.node){hx=tg.node.tx*TS;hy=tg.node.ty*TS;}else if(tg.obj){hx=tg.obj.tx*TS;hy=tg.obj.ty*TS;}else if(tg.bld||G.farms[tg.tx+','+tg.ty]){hx=tg.tx*TS;hy=tg.ty*TS;}
   if(hx!=null){const a=.5+Math.sin(RT.time*6)*.3;CX.strokeStyle=`rgba(255,255,255,${a})`;CX.lineWidth=1;const c=(x,y,dx,dy)=>{CX.beginPath();CX.moveTo(x+dx*4,y);CX.lineTo(x,y);CX.lineTo(x,y+dy*4);CX.stroke();};c(hx,hy,1,1);c(hx+16,hy,-1,1);c(hx,hy+16,1,-1);c(hx+16,hy+16,-1,-1);}}
