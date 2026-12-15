@@ -173,8 +173,11 @@ function catchFish(){const f=RT.fish;RT.fish=null;const ctx={reg:f.water=='sea'?
  if(!c||Math.random()<.08){INV.add('wood',1);UI.toast('나뭇가지가 걸렸다...');return;}INV.add(c.id,1);FXR.world('splash',f.tx*TS+8,f.ty*TS+10);sfx('pick');rareGem('fish',f.tx*TS+8,f.ty*TS+8);}
 /* ===== 층 이동 ===== */
 function enterLayer(key,pos,o={}){if(!G.layers[key]){const[a,b]=key.slice(1).split('_').map(Number);G.layers[key]=genCave(G.seed,a,b);}
- const L=G.layers[key];if(L.depth==2&&!L.meta.crack)addCrack(L);G.lk=key;const s=pos||L.meta.start;G.p.x=s.x*TS+8;G.p.y=s.y*TS+15;RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;AMB.reset();FXR.full('diamondWipe',{palette:['#0e0c10','#1e1a22','#2e2834','#463e4c','#625868','#8a8090','#b8aec0','#ffffff']},.95);sfx('door');
- UI.toast(L.depth?`지하 동굴 ${L.depth}층`:'지상으로 나왔다');}
+ const L=G.layers[key];if(L.depth==2&&!L.meta.crack)addCrack(L);G.lk=key;const preferred=pos||L.meta.start,candidates=[preferred,...[[0,1],[0,-1],[1,0],[-1,0],[0,2],[1,1],[-1,1],[0,-2],[2,0],[-2,0]].map(([dx,dy])=>({x:preferred.x+dx,y:preferred.y+dy}))];let landing=null;
+ for(const s of candidates){const x=s.x*TS+8,y=s.y*TS+15;if(boxFree(x,y,4,'p')){landing=s;break;}}
+ if(!landing){const s=L.meta.start;for(let y=s.y-2;y<=s.y+2;y++)for(let x=s.x-2;x<=s.x+2;x++){if(!L.in(x,y))continue;const i=L.i(x,y);L.t[i]=T.CAVE;L.o[i]=0;}landing=s;}
+ G.p.x=landing.x*TS+8;G.p.y=landing.y*TS+15;RT.cre=[];RT.bugs=[];RT.fish=null;RT.obs=null;AMB.reset();FXR.full('diamondWipe',{palette:['#0e0c10','#1e1a22','#2e2834','#463e4c','#625868','#8a8090','#b8aec0','#ffffff']},.95);sfx('door');
+ UI.toast(L.depth?'지하 동굴 '+L.depth+'층':'지상으로 나왔다');saveGame(false);}
 /* ===== 신전 / 엔딩 ===== */
 function templeAct(){if(G.flags.ending){UI.story(ENDING_STORY,'다시 읽기');return;}
  const keys=INV.count('key_ruin'),tabs=['c_tablet_1','c_tablet_2','c_tablet_3'].filter(t=>G.dex[t]).length;
