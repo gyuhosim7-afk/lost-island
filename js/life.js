@@ -85,7 +85,7 @@ function useSel(){const p=G.p;if(p.act||p.sleeping||p.dead)return;const s=INV.se
  swing('gather');}
 function applyHit(kind){const p=G.p,s=INV.sel(),it=s&&ITEMS[s.id],tg=findTarget();
  const tk=it&&it.tool?it.tool.kind:'hand',tier=it&&it.tool?it.tool.tier:0;
- if(tg.cre){const dmg=it&&it.dmg?it.dmg:tk=='axe'?3:tk=='pick'?2:1;tg.cre.damage(dmg+accStats().dmg+(p.hun<15?-1:0));sfx('hit');return;}
+ if(tg.cre){if(it&&it.petNet){tryCapture(tg.cre,it);return;}const dmg=it&&it.dmg?it.dmg:tk=='axe'?3:tk=='pick'?2:1;tg.cre.damage(dmg+accStats().dmg+(p.hun<15?-1:0));sfx('hit');return;}
  if(tk=='net'){const b=RT.bugs.filter(b=>b.lk==G.lk).map(b=>[b,Math.hypot(b.x-facingPt(14)[0],b.y-facingPt(14)[1])]).sort((a,c)=>a[1]-c[1])[0];
   if(b&&b[1]<22+(tier-1)*8){RT.bugs.splice(RT.bugs.indexOf(b[0]),1);INV.add(b[0].id||b[0].c.id,1);sfx('pick');rareGem('net',b[0].x,b[0].y);}else sfx('swish');return;}
  if(tg.node){collectNode(tg.node,tk,tier);return;}
@@ -301,6 +301,7 @@ function update(dt){if(!G)return;const p=G.p;RT.time+=dt;
  const fps={idle:2,walk:8,run:12,gather:10,attack:9,tool:9,hit:6,sleep:1.2,cheer:5}[p.anim]||6;if(!(RT.fish&&p.anim=='tool'))p.af+=dt*fps;
  updObserve(dt);updFish(dt);
  for(const c of RT.cre)if(c.lk==G.lk&&Math.hypot(c.x-p.x,c.y-p.y)<34*TS)c.update(Math.min(dt,.05));
+ petsTick(dt);
  updBugs(dt);spawnTick(dt);meteorTick(dt);updMeteors(dt);
  for(const[k,v]of RT.shake){if(v-dt<=0)RT.shake.delete(k);else RT.shake.set(k,v-dt);}
  RT.parts=RT.parts.filter(q=>{q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.kind!='z'&&q.kind!='heart')q.vy+=160*dt;else q.vx*=.95;return q.t<q.life;});
