@@ -127,4 +127,6 @@ function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.inner
    catch(e){msg(e.message);$('#o-login').disabled=$('#o-reg').disabled=false;}};
   $('#o-login').onclick=go('login');$('#o-reg').onclick=go('register');return;}
  box.innerHTML=`<div class="osub">로그인됨 · <b>${esc(NET.name)}</b> · 자동 계정 저장</div>`;
+ $('#btn-new').disabled=false;$('#btn-cont').disabled=true;
+ cloudLoad('solo').then(sv=>{if($('#btn-cont')){$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 (${Math.floor(sv.time/DAY)+1}일차)`:'이어하기 (저장 없음)';}}).catch(e=>{const m=box.querySelector('.omsg');if(m)m.textContent='저장 확인 실패: '+e.message;});
 }
