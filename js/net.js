@@ -148,7 +148,8 @@ function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.inner
    try{await netAuth(kind,name,pass);onlineUI();const sv=await cloudLoad('solo');$('#btn-new').disabled=false;$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 · ${Math.floor(sv.time/DAY)+1}일차`:'이어하기';msg('');}
    catch(e){msg(e.message,1);$('#o-login').disabled=$('#o-reg').disabled=false;}};
   $('#o-login').onclick=go('login');$('#o-reg').onclick=go('register');return;}
- box.innerHTML=`<div class="osub"><b>${esc(NET.name)}</b> · 계정에 자동 저장</div><div class="omsg"></div>`;
+ box.innerHTML=`<div class="osub"><b>${esc(NET.name)}</b> · 계정에 자동 저장</div><div class="orow"><button id="o-out">다른 계정으로 로그인</button></div><div class="omsg"></div>`;
+ $('#o-out').onclick=()=>{netLogout();onlineUI();};
  $('#btn-new').disabled=false;$('#btn-cont').disabled=true;
- cloudLoad('solo').then(sv=>{if($('#btn-cont')){$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 · ${Math.floor(sv.time/DAY)+1}일차`:'이어하기';}}).catch(e=>{const m=box.querySelector('.omsg');if(m){m.textContent='저장을 확인하지 못했다. '+e.message;m.classList.add('err');};});
+ cloudLoad('solo').then(sv=>{if($('#btn-cont')){$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 · ${Math.floor(sv.time/DAY)+1}일차`:'이어하기';}}).catch(e=>{if(e.status==401||e.status==403){netLogout();onlineUI();const m=$('#online .omsg');if(m){m.textContent=e.status==403?e.message:'로그인이 끝났거나 없는 계정이다. 다시 로그인한다.';m.classList.add('err');}return;}const m=box.querySelector('.omsg');if(m){m.textContent='저장을 확인하지 못했다. '+e.message;m.classList.add('err');};});
 }

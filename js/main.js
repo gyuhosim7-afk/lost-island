@@ -43,8 +43,8 @@ async function boot(){CV=$('#game');CX=CV.getContext('2d');VOL=+(localStorage.ge
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)saveGame(false);});addEventListener('pagehide',()=>{if(G)saveGame(false);});addEventListener('beforeunload',()=>{if(G)saveGame(false);});
  const qs=new URLSearchParams(location.search);$('#seed').value=qs.get('seed')||Math.floor(Math.random()*999999);
  $('#btn-rand').onclick=()=>{$('#seed').value=Math.floor(Math.random()*999999);};
- $('#btn-new').onclick=async()=>{initAudio();try{const v=$('#seed').value.trim()||String(Math.random());const seed=/^\\d+$/.test(v)?+v:strSeed(v);$('#btn-new').disabled=$('#btn-cont').disabled=true;await startAccountRoom('new',seed);}catch(e){UI.toast('새 게임 시작 실패: '+e.message,'warn');onlineUI();}};
- $('#btn-cont').onclick=async()=>{initAudio();try{$('#btn-new').disabled=$('#btn-cont').disabled=true;await startAccountRoom('continue');}catch(e){UI.toast('이어하기 실패: '+e.message,'warn');onlineUI();}};
+ $('#btn-new').onclick=async()=>{initAudio();try{const v=$('#seed').value.trim()||String(Math.random());const seed=/^\\d+$/.test(v)?+v:strSeed(v);$('#btn-new').disabled=$('#btn-cont').disabled=true;await startAccountRoom('new',seed);}catch(e){if(e.status==401)netLogout();UI.toast('새 게임 시작 실패: '+e.message,'warn');onlineUI();}};
+ $('#btn-cont').onclick=async()=>{initAudio();try{$('#btn-new').disabled=$('#btn-cont').disabled=true;await startAccountRoom('continue');}catch(e){if(e.status==401)netLogout();UI.toast('이어하기 실패: '+e.message,'warn');onlineUI();}};
  onlineUI();drawTitleBg();requestAnimationFrame(loop);updRejoin();
  if(qs.has('autostart')){startNew(+$('#seed').value);}}
 function drawTitleBg(){const c=$('#titlebg'),g=c.getContext('2d');c.width=320;c.height=180;g.imageSmoothingEnabled=false;
