@@ -31,7 +31,9 @@ async function roomJoin(code){code=code.trim().toUpperCase();const info=await(aw
 function netConnect(){return new Promise((res,rej)=>{const ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/ws/'+NET.room.code+'?token='+NET.token);NET.ws=ws;let ok=false;
  ws.onopen=()=>{ws.send(JSON.stringify({t:'hello'}));};ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(m.t=='init'&&!ok){ok=true;res();}netMsg(m);};
  ws.onerror=()=>{if(!ok)rej(new Error('방에 연결할 수 없다.'));};
- ws.onclose=e=>{if(NET.ws!==ws)return;NET.ws=null;if(!ok)return;if(e.code==4000){UI.toast('다른 곳에서 같은 닉네임으로 접속해 연결이 끊겼다.','warn');return;}UI.toast('서버 연결이 끊겼다. 다시 연결한다.','warn');setTimeout(()=>{if(NET.room&&!NET.ws)netConnect().then(()=>UI.toast('다시 연결했다.','ok')).catch(()=>{});},3000);};});}
+ ws.onclose=e=>{if(NET.ws!==ws)return;NET.ws=null;if(!ok)return;if(e.code==4000){UI.toast('다른 곳에서 같은 닉네임으로 접속해 연결이 끊겼다.','warn');return;}
+  /* 운영자 조치: 다시 연결하지 않는다 (4001 내보내기·4003 다시 로그인 필요는 계정 저장도 멈춘다) */
+  if(e.code==4001||e.code==4002||e.code==4003){NET.room=null;NET.peers={};if(e.code!=4002)netLogout();UI.toast(e.code==4002?'운영자가 방을 닫았다. 혼자 계속한다.':e.code==4001?'운영자가 방에서 내보냈다. 계정 저장을 멈췄다.':'계정에서 로그아웃됐다. 다시 로그인해야 한다.','big');return;}UI.toast('서버 연결이 끊겼다. 다시 연결한다.','warn');setTimeout(()=>{if(NET.room&&!NET.ws)netConnect().then(()=>UI.toast('다시 연결했다.','ok')).catch(()=>{});},3000);};});}
 function netSend(o){if(NET.ws&&NET.ws.readyState==1)NET.ws.send(JSON.stringify(o));}
 function objKey(lk,i){return lk+':'+i;}
 function applyObj(k,v){const c=k.lastIndexOf(':'),lk=k.slice(0,c),i=+k.slice(c+1);const L=G.layers[lk];
@@ -58,7 +60,25 @@ function netMsg(m){if(!G)return;switch(m.t){
  case'farm':{if(m.f)G.farms[m.k]=m.f;else delete G.farms[m.k];NET.fsig[m.k]=farmSig(m.f);break;}
  case'clock':{if(NET.leader)break;if(Math.abs(G.time-m.time)>3)G.time=m.time;if(m.weather)G.weather=m.weather;if(m.ev)G.ev.active=m.ev;break;}
  case'chat':{NET.chat.push({name:m.name,s:m.s,t:RT.time});if(NET.chat.length>30)NET.chat.shift();const p=NET.peers[m.id];if(p){p.say=m.s;p.sayT=RT.time;}else if(m.name==NET.name){RT.say=m.s;RT.sayT=RT.time;}
-  UI.toast(`${m.name}: ${m.s}`,'chat');break;}}}
+  UI.toast(`${m.name}: ${m.s}`,'chat');break;}
+ case'admin':netAdmin(m);break;}}
+/* 운영자 조작: 방 서버가 보낸 t:'admin'만 받는다 (다른 플레이어가 보낸 메시지는 서버가 이 형식으로 넘기지 않는다).
+   정해진 조작만 처리하고, 처리 후 계정에 바로 저장한 뒤 결과를 알린다. */
+const ADMIN_OPS={
+ give(a){const id=String(a.id),n=a.n|0;if(!ITEMS[id]||!(n>=1&&n<=9999))return{ok:false,msg:'잘못된 아이템'};const left=stackPut(G.p.inv,G.p.cap,id,n);if(ITEMS[id].coll&&left<n)discover(id);
+  if(left<n)UI.toast(`운영자가 ${ITEMS[id].name} ×${n-left}을(를) 넣었다.`,'ok');return{ok:left<n,left,msg:left?`${n-left}개 넣었다. ${left}개는 자리가 없다`:`${n}개 넣었다`};},
+ take(a){if(a.slot!=null){const i=a.slot|0;if(i<0||i>=G.p.inv.length)return{ok:false,msg:'잘못된 칸'};const s=G.p.inv[i];G.p.inv[i]=null;return{ok:!!s,msg:s?`${i}번 칸 비웠다 (${s.id} ×${s.n})`:'빈 칸이다'};}
+  const id=String(a.id),n=a.n|0;if(!ITEMS[id]||n<1)return{ok:false,msg:'잘못된 아이템'};const k=Math.min(INV.count(id),n);if(k>0)INV.remove(id,k);return{ok:k>0,left:n-k,msg:`${k}개 뺐다`};},
+ clear(){G.p.inv.fill(null);G.p.sel=0;return{ok:true,msg:'가방을 비웠다'};},
+ heal(){Object.assign(G.p,{hp:100,hun:100,thi:100,fat:0,tmp:50,sick:0});UI.toast('운영자가 회복시켰다.','ok');return{ok:true,msg:'회복했다'};},
+ set(a){const f=a.f||{},p=G.p;for(const k of['hp','hun','thi','fat','tmp'])if(typeof f[k]=='number'&&isFinite(f[k]))p[k]=clamp(f[k],0,100);if(typeof f.sick=='number'&&isFinite(f.sick))p.sick=Math.max(0,f.sick);
+  if(typeof f.rp=='number'&&isFinite(f.rp)){G.rp=Math.max(0,f.rp);if(G.rspent>G.rp)G.rspent=G.rp;}return{ok:true,msg:'값을 바꿨다'};},
+ spawn(){const p=G.p,sp=p.spawn||{lk:'s',...surf().meta.start};if(!G.layers[sp.lk])return{ok:false,msg:'부활 지점 층이 없다'};if(p.sleeping)p.sleeping=false;G.lk=sp.lk;p.x=sp.x*TS+8;p.y=sp.y*TS+14;RT.cre=[];RT.bugs=[];RT.fish=null;RT.fade=1;UI.toast('운영자가 부활 지점으로 옮겼다.','warn');return{ok:true,msg:'부활 지점으로 옮겼다'};},
+ notice(a){const s=String(a.s||'').slice(0,200);if(!s)return null;NET.chat.push({name:'운영자',s,t:RT.time});if(NET.chat.length>30)NET.chat.shift();UI.toast('[운영자] '+s,'big');return null;},
+};
+function netAdmin(m){if(!G||typeof m.op!='string'||!Object.prototype.hasOwnProperty.call(ADMIN_OPS,m.op))return;let r;try{r=ADMIN_OPS[m.op](m.a||{});}catch(e){r={ok:false,msg:'처리 실패: '+e.message};}
+ if(!r||m.id==null)return;UI.dirty();const code=NET.room&&NET.room.code;
+ Promise.all([code?cloudSave('room:'+code,true):true,cloudSave('solo',true)]).then(v=>netSend({t:'adminAck',id:m.id,ok:r.ok,msg:r.msg,left:r.left|0,saved:v.every(Boolean)}));}
 /* 매 프레임: 내 위치 전송(10Hz), 월드 변경 비교(2Hz), 시간 동기 및 계정 자동 저장 */
 function netTick(dt){if(!G)return;
  if(!NET.room){if(NET.token&&!G.hard){NET.cloudT+=dt;if(NET.cloudT>15){NET.cloudT=0;cloudSave('solo',true);}}return;}
