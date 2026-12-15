@@ -65,7 +65,7 @@ OB('deadtree',{n:'고사목',tool:'axe',tier:1,hits:3,drops:[['wood',1,2]],resp:
 OB('bush',{n:'덤불',tool:'sickle',hand:1,hits:2,drops:[['fiber',1,2],['wood',0,1,.4]],resp:200,spr:(v,s)=>'bush:'+s});
 OB('berrybush',{n:'열매 덤불',tool:'hand',hits:1,drops:[['berry',2,4]],leave:'berrybush_e',resp:180,seasons:[0,1,2],spr:(v,s)=>'berrybush:'+s+':1'});
 OB('berrybush_e',{n:'빈 덤불',tool:'sickle',hand:1,hits:2,drops:[['fiber',1,1]],spr:(v,s)=>'berrybush:'+s+':0'});
-OB('grass',{n:'풀',tool:'hand',hits:1,drops:[['fiber',1,2],['seed_wheat',0,1,.1],['seed_corn',0,1,.03]],resp:150,flat:1,spr:(v,s)=>'grass:'+s+':'+(v%3)});
+OB('grass',{n:'풀',tool:'hand',hits:1,drops:[['fiber',2,3],['seed_wheat',0,1,.1],['seed_corn',0,1,.03]],resp:150,flat:1,spr:(v,s)=>'grass:'+s+':'+(v%3)});
 OB('flower',{n:'들꽃',tool:'hand',hits:1,drops:[['herb',0,1,.35],['fiber',0,1,.5]],resp:200,flat:1,seasons:[0,1,2],spr:(v,s)=>'flower:'+(v%7)+':'+s});
 OB('rock',{n:'바위',tool:'pick',tier:1,hits:3,drops:[['stone',3,5],['coal',0,1,.12]],sp:{cat:'mineral',ch:.06},resp:500,solid:1,spr:()=>'rock:0'});
 OB('bigrock',{n:'큰 바위',tool:'pick',tier:1,hits:6,drops:[['stone',7,10],['iron_ore',0,2,.35]],sp:{cat:'mineral',ch:.1},resp:900,solid:1,spr:()=>'rock:1'});
