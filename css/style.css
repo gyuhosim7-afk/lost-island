@@ -242,3 +242,7 @@ body.touch.blkmode #tb-use{display:none}
 @media (max-width:900px){body.touch #blockbar{bottom:168px}}
 @media (max-width:760px){#blockbar{bottom:150px}#blockbar .bb{width:38px;height:38px;min-width:38px}#blockbar .bb img{width:28px;height:28px}body.touch #blockbar{bottom:200px}}
 @media (max-height:520px) and (orientation:landscape){body.touch #blockbar{bottom:64px;transform:translateX(-50%) scale(.8);transform-origin:bottom center}}
+/* 모바일 두 번 탭 확대 방지 (iOS는 user-scalable=no를 무시함) */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,textarea,#panel,#hud,#hotbar,#menubtns,#title{touch-action:manipulation}
+input,select,textarea{font-size:max(16px,1em)}
