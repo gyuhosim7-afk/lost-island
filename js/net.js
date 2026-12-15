@@ -67,7 +67,7 @@ function netTick(dt){if(!G)return;
  NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();netSend({t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)});}
  NET.diffT-=dt;if(NET.diffT<=0){NET.diffT=.5;netDiff();}
  if(NET.leader){NET.clockT-=dt;if(NET.clockT<=0){NET.clockT=3;netSend({t:'clock',time:G.time,weather:G.weather,ev:G.ev.active});}}
- NET.cloudT+=dt;if(NET.cloudT>30){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);}}
+ NET.cloudT+=dt;if(NET.cloudT>30){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);cloudSave('solo',true);}}
 function netDiff(){const l=[];for(const k in G.layers){const L=G.layers[k];let sh=NET.shadow[k];if(!sh){applyPending(k);NET.shadow[k]=L.o.slice();continue;}
   const o=L.o;for(let i=0;i<o.length;i++)if(o[i]!==sh[i]){sh[i]=o[i];l.push([objKey(k,i),o[i]]);}}
  for(let i=0;i<l.length;i+=1500)netSend({t:'obj',l:l.slice(i,i+1500)});
@@ -90,6 +90,18 @@ function openChat(){if(!NET.room)return false;let el=$('#chatin');if(!el){el=doc
 /* 방 정보 표시 (미니맵 아래) */
 function roomBadge(){let el=$('#roombadge');if(!NET.room){if(el)el.remove();return;}if(!el){el=document.createElement('div');el.id='roombadge';$('#game-ui').appendChild(el);}
  const names=[NET.name,...Object.values(NET.peers).map(p=>p.name)];el.innerHTML=`<b>방 ${NET.room.code}</b> ${NET.ws?'':'<span class="warn">연결 끊김</span>'}<br>${names.map(esc).join(', ')}<br><small>Enter: 채팅</small>`;}
+/* 로그인 후 새 게임/이어하기는 항상 새 멀티플레이 방에 연결 */
+async function startAccountRoom(mode,seed){
+ if(!NET.token)throw new Error('먼저 계정에 로그인하세요.');
+ const room=await roomCreate();NET.room={code:room.code,seed:room.seed};NET.peers={};
+ if(mode==='continue'){
+  let sv=await cloudLoad('solo');if(!sv)sv=await loadSave();
+  if(!sv)throw new Error('이어할 저장 데이터가 없습니다. 새 게임을 시작하세요.');
+  G=restore(sv);beginGame();G.room=room.code;
+ }else{startNew(seed||room.seed);G.room=room.code;}
+ if(!G.nextB||G.nextB<1e6)G.nextB=1e6+Math.floor(Math.random()*9e8);
+ await netConnect();UI.toast(`멀티플레이 방 ${room.code}에 연결했습니다.`,'big');
+}
 /* 시작 화면: 로그인하면 계정 저장을 자동으로 복구 */
 async function restoreAccountSave(){
  const cloud=await cloudLoad('solo');
@@ -105,20 +117,14 @@ async function restoreAccountSave(){
  }
  return false;
 }
-function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.innerHTML='';return;}
+function onlineUI(){const box=$('#online');if(!box)return;if(!netOn()){box.innerHTML='<p class="omsg">온라인 서버에 연결할 수 없습니다.</p>';return;}
  const msg=t=>{const m=box.querySelector('.omsg');if(m)m.textContent=t;};
- if(!NET.token){box.innerHTML=`<div class="osub">계정 로그인 · 진행 상황 자동 저장</div><div class="orow"><input id="o-name" placeholder="닉네임" maxlength="12"><input id="o-pass" type="password" placeholder="비밀번호" maxlength="64"></div>
-  <div class="orow"><button id="o-login">로그인</button><button id="o-reg">처음이에요 (가입)</button></div><div class="omsg"></div>
-  <p class="dim">로그인하면 계정에 저장된 모험을 자동으로 불러옵니다.</p>`;
+ if(!NET.token){box.innerHTML=`<div class="osub">계정 로그인 · 멀티플레이 필수</div><div class="orow"><input id="o-name" placeholder="닉네임" maxlength="12"><input id="o-pass" type="password" placeholder="비밀번호" maxlength="64"></div>
+  <div class="orow"><button id="o-login">로그인</button><button id="o-reg">가입</button></div><div class="omsg"></div>`;
+  $('#btn-new').disabled=true;$('#btn-cont').disabled=true;
   const go=kind=>async()=>{const name=$('#o-name').value.trim(),pass=$('#o-pass').value;if(!name||!pass){msg('닉네임과 비밀번호를 입력하세요.');return;}msg('로그인 중...');$('#o-login').disabled=$('#o-reg').disabled=true;
-   try{await netAuth(kind,name,pass);onlineUI();msg('계정 저장을 확인하는 중...');const found=await restoreAccountSave();if(!found)msg('계정에 저장된 모험이 없습니다. 새 게임을 시작하면 이 계정에 자동 저장됩니다.');}
+   try{await netAuth(kind,name,pass);onlineUI();const sv=await cloudLoad('solo');$('#btn-new').disabled=false;$('#btn-cont').disabled=!sv;$('#btn-cont').textContent=sv?`이어하기 (${Math.floor(sv.time/DAY)+1}일차)`:'이어하기 (저장 없음)';msg('로그인 완료. 새 게임 또는 이어하기를 선택하세요.');}
    catch(e){msg(e.message);$('#o-login').disabled=$('#o-reg').disabled=false;}};
   $('#o-login').onclick=go('login');$('#o-reg').onclick=go('register');return;}
- box.innerHTML=`<div class="osub">계정 연결됨 · <b>${esc(NET.name)}</b> <button class="mini" id="o-out">로그아웃</button></div>
-  <p class="dim">진행 상황은 이 계정에 자동 저장됩니다. 다른 기기에서도 같은 계정으로 로그인하면 이어할 수 있습니다.</p>
-  <div class="orow"><button id="o-new">방 만들기</button><input id="o-code" placeholder="방 코드" maxlength="5"><button id="o-join">참가</button></div><div class="omsg"></div>`;
- $('#o-out').onclick=()=>{if(G)saveGame(false);netLogout();onlineUI();};
- const join=async code=>{initAudio();msg('섬으로 가는 중...');try{await roomJoin(code);}catch(e){NET.room=null;msg(e.message);}};
- $('#o-new').onclick=async()=>{msg('방을 만드는 중...');try{const r=await roomCreate();await join(r.code);UI.toast(`방 코드 ${r.code} — 친구에게 알려주세요!`,'big');}catch(e){msg(e.message);}};
- $('#o-join').onclick=()=>{const code=$('#o-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){msg('방 코드 5자리를 입력하세요');return;}join(code);};
+ box.innerHTML=`<div class="osub">로그인됨 · <b>${esc(NET.name)}</b> · 자동 계정 저장</div>`;
 }
