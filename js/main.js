@@ -40,12 +40,11 @@ function canvasInput(){const m=RT.mouse;
 async function boot(){CV=$('#game');CX=CV.getContext('2d');VOL=+(localStorage.getItem('li_vol')??.5);ZOOM=+(localStorage.getItem('li_zoom')??1);resize();addEventListener('resize',resize);canvasInput();UI.init();
  idb().catch(e=>console.error('Save database unavailable',e));
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)saveGame(false);});addEventListener('pagehide',()=>{if(G)saveGame(false);});addEventListener('beforeunload',()=>{if(G)saveGame(false);});
- const sv=await loadSave();const cont=$('#btn-cont');if(sv){cont.disabled=false;cont.textContent=`이어하기 (${Math.floor(sv.time/DAY)+1}일차 · 도감 ${Object.keys(sv.dex).length})`;}
  const qs=new URLSearchParams(location.search);$('#seed').value=qs.get('seed')||Math.floor(Math.random()*999999);
- $('#btn-new').onclick=()=>{initAudio();const v=$('#seed').value.trim()||String(Math.random());const seed=/^\d+$/.test(v)?+v:strSeed(v);if(sv&&!confirm('기존 저장을 덮어쓰고 새 게임을 시작할까요?'))return;startNew(seed);G.hard=!!($('#hard')&&$('#hard').checked);if(G.hard)UI.toast('하드코어 모드: 죽으면 저장이 지워집니다.','warn');saveGame(false);};
  $('#btn-rand').onclick=()=>{$('#seed').value=Math.floor(Math.random()*999999);};
- cont.onclick=()=>{initAudio();if(!sv)return;G=restore(sv);beginGame();UI.toast(`${gDay()+1}일차, 다시 섬으로.`,'ok');};
- onlineUI();if(NET.token){restoreAccountSave().catch(e=>{console.error(e);UI.toast('계정 저장을 불러오지 못했습니다: '+e.message,'warn');});}drawTitleBg();requestAnimationFrame(loop);updRejoin();
+ $('#btn-new').onclick=async()=>{initAudio();try{const v=$('#seed').value.trim()||String(Math.random());const seed=/^\\d+$/.test(v)?+v:strSeed(v);$('#btn-new').disabled=$('#btn-cont').disabled=true;await startAccountRoom('new',seed);}catch(e){UI.toast('새 게임 시작 실패: '+e.message,'warn');onlineUI();}};
+ $('#btn-cont').onclick=async()=>{initAudio();try{$('#btn-new').disabled=$('#btn-cont').disabled=true;await startAccountRoom('continue');}catch(e){UI.toast('이어하기 실패: '+e.message,'warn');onlineUI();}};
+ onlineUI();drawTitleBg();requestAnimationFrame(loop);updRejoin();
  if(qs.has('autostart')){startNew(+$('#seed').value);}}
 function drawTitleBg(){const c=$('#titlebg'),g=c.getContext('2d');c.width=320;c.height=180;g.imageSmoothingEnabled=false;
  for(let y=0;y<12;y++)for(let x=0;x<20;x++){const d=Math.hypot(x-10,(y-7)*1.6);const t=d<5?'grass':d<6.5?'sand':'water';g.drawImage(SPR.get('tile:'+t+':'+((x*7+y*3)%3)+(t=='grass'?':summer':'')),x*16,y*16);}
