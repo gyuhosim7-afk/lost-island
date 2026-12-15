@@ -1,8 +1,8 @@
 'use strict';
 /* ===== IndexedDB 저장 ===== */
 const DB_NAME='lost-island',DB_STORE='saves',SLOT='slot1';
-function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(DB_STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-async function dbOp(mode,fn){const db=await idb();return new Promise((res,rej)=>{let tx,r;const close=()=>{try{db.close();}catch(e){}};try{tx=db.transaction(DB_STORE,mode);r=fn(tx.objectStore(DB_STORE));}catch(e){close();rej(e);return;}tx.oncomplete=()=>{const value=r&&r.result;close();res(value);};tx.onerror=()=>{const e=tx.error||(r&&r.error)||new Error('IndexedDB transaction failed');close();rej(e);};tx.onabort=()=>{const e=tx.error||new Error('IndexedDB transaction aborted');close();rej(e);};});}
+let dbPromise=null;function idb(){if(!dbPromise)dbPromise=new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(DB_STORE);r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();dbPromise=null;};res(db);};r.onerror=()=>{dbPromise=null;rej(r.error);};});return dbPromise;}
+async function dbOp(mode,fn){const db=await idb();return new Promise((res,rej)=>{let tx,r;try{tx=db.transaction(DB_STORE,mode,{durability:'strict'});r=fn(tx.objectStore(DB_STORE));}catch(e){rej(e);return;}tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error||(r&&r.error)||new Error('IndexedDB transaction failed'));tx.onabort=()=>rej(tx.error||new Error('IndexedDB transaction aborted'));});}
 function serialize(){const s=Object.assign({},G);s.layers={};for(const k in G.layers)s.layers[k]=G.layers[k].ser();s.savedAt=Date.now();return s;}
 let saving=false,pendingSave=null,savePromise=Promise.resolve();
 function saveGame(manual=false){if(!G)return Promise.resolve(false);if(NET.room){if(manual)cloudSave('room:'+NET.room.code);return Promise.resolve(false);}if(manual&&NET.token&&!G.hard)cloudSave('solo',true);
