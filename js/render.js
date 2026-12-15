@@ -59,6 +59,9 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
    const fly=sp.feat.includes('flyer')?Math.sin(RT.time*5+c.x)*2-3:0;let img=SPR.get('cre:'+c.c.id+':'+c.dir+':'+(c.st=='rest'?0:c.f));if(c.flash>0)img=whiteOf(img,'cre:'+c.c.id+':'+c.dir);
    drawAt(img,c.x,c.y+fly+(c.atk>0?-1:0));c.atk=(c.atk||0)-.016;
    if(RT.obs&&RT.obs.c===c){const a=RT.obs.t/1.4;CX.strokeStyle='#fff';CX.lineWidth=1.5;CX.beginPath();CX.arc(c.x,c.y-sp.W-6,4,-Math.PI/2,-Math.PI/2+a*6.28);CX.stroke();}}]);}
+ // 동행 펫: 기존 야생 생물 스프라이트·애니메이션을 그대로 재사용
+ for(const pet of (G.pets||[])){if(pet.lk!=G.lk||pet.x<cx-40||pet.x>cx+VW+40||pet.y<cy-40||pet.y>cy+VH+60)continue;const pc=COLL_BY_ID[pet.speciesId];if(!pc||!pc.cre)continue;const sp=pc.cre;
+  ents.push([pet.y,()=>{CX.drawImage(SPR.get('shadow'),Math.round(pet.x-8*sp.W/16),Math.round(pet.y-4*sp.W/16),16*sp.W/16,8*sp.W/16);drawAt(SPR.get('cre:'+pet.speciesId+':'+(pet.dir||0)+':'+(pet.f||0)),pet.x,pet.y);if(pet.task&&pet.task!='idle'&&Math.sin(RT.time*4)>0){CX.fillStyle='#ffe080';CX.fillRect(Math.round(pet.x)-1,Math.round(pet.y-sp.W-5),3,3);}}]);}
  // 플레이어
  ents.push([p.y,()=>drawPlayerEnt(p,lights)]);
  if(RT.drops)for(const d of RT.drops)if(d.lk==G.lk)ents.push([d.y,()=>drawAt(SPR.get(ITEMS[d.id].ic),d.x,d.y+Math.sin(RT.time*4)*1)]);
