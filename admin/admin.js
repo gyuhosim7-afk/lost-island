@@ -79,8 +79,13 @@ function picker(inputId,listId,src,onPick,opt={}){const P={sel:'',draw(){if(!CAT
   $(listId).innerHTML=list.map(x=>'<button type="button" class="item'+(x.on?' on':'')+(P.sel===x.id?' sel':'')+'" data-id="'+esc(x.id)+'"><b>'+esc(x.name)+'</b><small>'+esc(x.sub||x.id)+'</small></button>').join('')||'<p class="hint">없다.</p>';}};
  $(inputId).addEventListener('input',()=>P.draw());$(listId).addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;P.sel=b.dataset.id;onPick(b.dataset.id);P.draw();});
  PICKERS.push(P);return P;}
-const itemSrc=()=>ITEMS.map(i=>({id:i.id,name:i.name,sub:i.id+' · 묶음 '+i.stack}));
-picker('itemSearch','itemList',itemSrc,id=>{$('itemId').value=id;pickedHint();});
+const ITYPE={tool:'도구',weapon:'무기',mat:'재료',res:'자원',food:'음식',drink:'마실 것',seed:'씨앗',acc:'장신구',coll:'수집품',misc:'기타'};
+const itemSrc=()=>ITEMS.map(i=>({id:i.id,name:i.name,sub:(ITYPE[i.type]||i.type||'')+' · '+i.id+' · 묶음 '+i.stack}));
+let itemCat='tool';
+const itemP=picker('itemSearch','itemList',()=>ITEMS.filter(i=>itemCat==='all'||i.type===itemCat).map(i=>({id:i.id,name:i.name,sub:(ITYPE[i.type]||i.type||'')+' · '+i.id+' · 묶음 '+i.stack})),id=>{$('itemId').value=id;pickedHint();},{max:200});
+(function(){const box=document.createElement('div');box.className='row chips';box.id='itemCats';box.innerHTML=[['tool','도구'],['weapon','무기'],['mat','재료'],['res','자원'],['food','음식'],['drink','마실 것'],['seed','씨앗'],['acc','장신구'],['coll','수집품'],['misc','기타'],['all','전체']].map(([k,n])=>'<button type="button" class="secondary'+(k===itemCat?' on':'')+'" data-cat="'+k+'">'+n+'</button>').join('');
+ const pk=$('itemSearch').parentNode;pk.parentNode.insertBefore(box,pk);
+ box.onclick=e=>{const b=e.target.closest('button[data-cat]');if(!b)return;itemCat=b.dataset.cat;for(const x of box.children)x.classList.toggle('on',x===b);itemP.draw();};})();
 function pickedHint(){const it=ITEM[$('itemId').value.trim()];$('itemPicked').textContent=it?it.name+' · 묶음 '+it.stack:$('itemId').value?'없는 아이템 ID다.':'';}
 $('itemId').oninput=pickedHint;
 picker('accSearch','accList',()=>ITEMS.filter(i=>i.acc).map(i=>({id:i.id,name:i.name,sub:(CAT.accSlots[i.acc]||i.acc)})),id=>{const it=ITEM[id];if(confirm(it.name+'을(를) 씌운다.'))op({op:'acc',slot:it.acc,id},'장신구');});
@@ -115,7 +120,7 @@ function selectSlot(slot){curSlot=slot;for(const b of $('pSlots').querySelectorA
 const opt=(v,n,sel)=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(n)+'</option>';
 let binvTarget=null;
 function drawSummary(s,error){const empty=['pInv','pAcc','pPets','pBlds','pTech','pQuests','pFlags','tpList'];
- if(!s){$('pSummary').innerHTML='<p class="error">'+esc(error||'요약이 없다.')+'</p>';for(const id of empty)$(id).innerHTML='';return;}
+ if(!s){const v=cur&&cur.slots.find(x=>x.slot===curSlot&&x.virt);$('pSummary').innerHTML=v&&!error?'<p class="hint">아직 첫 저장 전이라 가방 내용은 안 보인다. 넣기·빼기와 다른 조작은 바로 된다.</p>':'<p class="error">'+esc(error||'요약이 없다.')+'</p>';for(const id of empty)$(id).innerHTML='';return;}
  const kv=[['날짜',s.day+'일차 '+s.hour+'시'+(s.hard?' · 하드코어':'')],['날씨',(CAT&&CAT.weathers[s.weather])||s.weather||'—'],['시드',s.seed+(s.variant?' · '+s.variant:'')],['위치',s.lk+' ('+s.tx+', '+s.ty+')'],['부활 지점',s.spawn?s.spawn.lk+' ('+s.spawn.x+', '+s.spawn.y+')':'시작 지점'],
   ['체력',s.hp],['배고픔',s.hun],['목마름',s.thi],['피로',s.fat],['체온',s.tmp],['병',s.sick],['무적',s.god?'켬':'끔'],['속도 배율',s.spd],['연구',s.rp+' (사용 '+s.rspent+') · Lv.'+s.level],['연구 완료',s.techs],['도감',s.dex+(s.dexN?'/'+s.dexN:'')],['퀘스트',s.quests+(s.qcur?' · 지금 '+s.qcur:' · 끝')],['열쇠',s.keys],['펫',(s.pets||[]).length],['건물',s.nblds!=null?s.nblds:s.blds],['가방 칸',s.cap],['저장 시각',fmtTime(s.savedAt)]];
  $('pSummary').innerHTML=kv.map(([k,v])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('');
