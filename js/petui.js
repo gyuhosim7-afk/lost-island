@@ -60,8 +60,8 @@ const PETUI=(()=>{
   return `<div class="pfull" title="배고픔 ${Math.round(v.w)}/100"><span class="dim">포만</span><div class="pbar"><i data-live="fl:${p.id}" style="width:${v.w}%;background:${v.bg}"></i></div><span class="pnum" data-live="fn:${p.id}">${Math.round(v.w)}</span></div>`;
  }
  const fullV=p=>{const f=Math.max(0,Math.min(100,num(p.full,100)));return{w:Math.round(f),bg:f>=60?'var(--ok)':f>=30?'#d8a838':'var(--no)'};};
- const inRoom=()=>typeof NET!=='undefined'&&!!(NET&&NET.room);
- const ROOMMSG='멀티플레이 방에서는 펫 거점을 쓸 수 없다.';
+ const inRoom=()=>typeof NET!=='undefined'&&!!(NET&&NET.room)&&!NET.leader;
+ const ROOMMSG='멀티 방에서는 방장만 펫을 거점에 둘 수 있다.';
  const roomNote=()=>inRoom()?`<p class="roomnote">${ROOMMSG}</p>`:'';
  function stateText(p){
   const cur=p.cur||{};
@@ -157,7 +157,7 @@ const PETUI=(()=>{
   let h=roomNote()+'<p class="dim">야생 생물의 체력이 35% 이하일 때 포획망으로 포획한다. 포획한 펫은 따라오거나 거점에 배치해 일을 맡길 수 있다.</p>';
   h+='<div class="sub">포획망 제작</div><div class="list">';
   for(const n of (typeof PET_NETS!=='undefined'?PET_NETS:[]))h+=`<div class="row"><div class="rinfo"><b>${n.name}</b><div class="ings">${insHTML(n.cost)}</div><div class="dim">등급 ${n.tier+1} · 보유 ${INV.count(n.id)}</div></div><div class="rbtn"><button data-act="petcraft" data-v="${n.id}" ${INV.has(n.cost)?'':'disabled'}>제작</button></div></div>`;
-  h+=`</div><div class="sub">보유 펫 (${list.length})${hasCore?` <span class="dim">배치 ${(call(b,'stationed')||[]).length}/${call(b,'maxPets')}</span>`:''}</div>`;
+  h+='</div>'+(!hasCore?'<p class="roomnote">거점 배치 버튼을 쓰려면 먼저 <b>거점 핵심</b>을 지어야 한다. 건축 → 기본 → 거점 핵심 (판자 30 · 돌 20 · 밧줄 8 · 철 3, 연구에서 제련술 필요).</p>':'');h+=`<div class="sub">보유 펫 (${list.length})${hasCore?` <span class="dim">배치 ${(call(b,'stationed')||[]).length}/${call(b,'maxPets')}</span>`:''}</div>`;
   if(!list.length)return h+'<div class="empty">포획한 펫이 없다. 야생 생물의 체력을 낮춘 뒤 포획망으로 잡는다.</div>';
   const S=UI.st,now=Date.now();
   for(const p of list){
@@ -167,7 +167,6 @@ const PETUI=(()=>{
     <div class="dim" data-live="ps:${p.id}">${esc(CUR['ps:'+p.id].t)}</div>${ap?`<div class="dim aptl">적성 ${ap}</div>`:''}
     <div class="btns">${p.base?`<button class="mini" data-act="basestation" data-v="${p.id}" data-on="0">거점에서 해제</button>`:`<button class="mini" data-act="basestation" data-v="${p.id}" data-on="1" ${hasCore&&!room?'':'disabled'} title="${room?ROOMMSG:hasCore?'거점에 배치':'거점 핵심이 필요하다'}">거점에 배치</button><button class="mini" data-act="petfollow" data-v="${p.id}">${p.follow?'따라오기 끄기':'따라오기'}</button>`}${typeof MOUNT!=='undefined'?MOUNT.panelBtn(p):''}<button class="mini danger" data-act="petrel2" data-v="${p.id}">${arm?'정말 보낼까? 한 번 더':'야생으로 돌려보내기'}</button></div></div></div>`;
   }
-  if(!hasCore)h+='<div class="empty">거점 핵심을 짓고 나면 펫을 배치할 수 있다. 건축 메뉴에서 찾는다.</div>';
   return h;
  }
 
