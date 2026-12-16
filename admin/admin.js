@@ -95,7 +95,8 @@ async function openPlayer(name,keepSlot){if(!keepSlot)$('opMsg').textContent='';
  $('player').classList.remove('hidden');$('pName').textContent=d.name;
  $('pMeta').textContent='가입 '+fmtTime(d.joined)+' · 로그인 토큰 '+d.tokens+'개 · '+(d.online.length?'접속 중 (방 '+d.online.join(', ')+')':'접속 안 함')+(d.banned?' · 정지됨: '+d.reason:'');
  $('pBan').textContent=d.banned?'정지 해제':'정지';$('pBan').className=d.banned?'secondary':'danger';
- $('pSlots').innerHTML=d.slots.map(s=>'<button class="slot" data-slot="'+esc(s.slot)+'"><b>'+esc(s.slot)+'</b><small>'+esc(fmtSize(s.size))+' · '+esc(fmtTime(s.at))+(s.summary?' · '+s.summary.day+'일차':'')+(isLive(s.slot)?' · 실시간':'')+'</small></button>').join('')||'<p class="hint">저장이 없다.</p>';
+ for(const c of d.online||[])if(!d.slots.some(s=>s.slot==='room:'+c))d.slots.unshift({slot:'room:'+c,size:0,at:0,virt:true});
+ $('pSlots').innerHTML=d.slots.map(s=>'<button class="slot" data-slot="'+esc(s.slot)+'"><b>'+esc(s.slot)+'</b><small>'+(s.virt?'아직 저장 전':esc(fmtSize(s.size))+' · '+esc(fmtTime(s.at)))+(s.summary?' · '+s.summary.day+'일차':'')+(isLive(s.slot)?' · 실시간':'')+'</small></button>').join('')||'<p class="hint">저장이 없다.</p>';
  const pick=keepSlot&&d.slots.some(s=>s.slot===curSlot)?curSlot:d.slots[0]&&d.slots[0].slot;
  if(pick)selectSlot(pick);else{curSlot='';$('pBody').classList.add('hidden');}
  if(!keepSlot)$('player').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){fail(e);}}
