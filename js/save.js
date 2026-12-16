@@ -11,4 +11,8 @@ function saveGame(manual=false){if(!G)return Promise.resolve(false);if(NET.room)
  savePromise=(async()=>{let ok=true;try{while(pendingSave){const job=pendingSave;pendingSave=null;await dbOp('readwrite',st=>st.put(job.data,SLOT));if(job.manual)UI.toast('저장 완료','ok');}}catch(e){ok=false;console.error(e);UI.toast('저장 실패: '+e.message,'warn');}finally{saving=false;}return ok;})();return savePromise;}
 async function loadSave(){try{return await dbOp('readonly',st=>st.get(SLOT));}catch(e){console.error(e);return null;}}
 async function deleteSave(){try{await dbOp('readwrite',st=>st.delete(SLOT));}catch(e){}}
-function restore(s){const g=Object.assign(newState(s.seed,s.variant),s);g.layers={};for(const k in s.layers)g.layers[k]=Layer.de(s.layers[k]);return g;}
+/* 불러올 때 같은 아이템의 덜 찬 칸을 합친다 (묶음 크기가 커진 아이템, 예: 포획망) */
+function compactInv(a){if(!Array.isArray(a))return;for(let i=0;i<a.length;i++){const s=a[i];if(!s||!ITEMS[s.id])continue;const st=ITEMS[s.id].stack||1;if(st<=1)continue;
+ for(let j=i+1;j<a.length&&s.n<st;j++){const t=a[j];if(!t||t.id!==s.id)continue;const k=Math.min(t.n,st-s.n);if(PERISH[s.id])s.f=((s.f??1)*s.n+(t.f??1)*k)/(s.n+k);s.n+=k;t.n-=k;if(!t.n)a[j]=null;}}}
+function restore(s){const g=Object.assign(newState(s.seed,s.variant),s);g.layers={};for(const k in s.layers)g.layers[k]=Layer.de(s.layers[k]);
+ try{if(g.p)compactInv(g.p.inv);for(const b of g.blds||[])if(b.data&&b.data.inv)compactInv(b.data.inv);}catch(e){}return g;}
