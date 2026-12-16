@@ -12,7 +12,7 @@ const PET_NETS=[
  {id:'pet_net_legend',name:'전설의 올가미',tier:7,rl:8,legend:true,ic:'lasso',cost:{c_void_crystal:3,c_meteor_iron:4,c_guardian_core:2,steel:6,gold:4}}
 ];
 for(const n of PET_NETS){
- if(!ITEMS[n.id])TOOL(n.id,n.name,n.ic||'net:iron','petnet',n.tier,{desc:'체력이 낮아진 야생 생물에게 던져 포획한다.'});
+ if(!ITEMS[n.id])TOOL(n.id,n.name,n.ic||'net:iron','petnet',n.tier,{stack:20,desc:'체력이 낮아진 야생 생물에게 던져 포획한다. 20개까지 한 칸에 겹쳐 든다.'});
  Object.assign(ITEMS[n.id],{petNet:true,netTier:n.tier,legendNet:!!n.legend,desc:n.legend?'연구 Lv.'+n.rl+' 이상에서 만든다. 전설의 탈것(고대 용·불사조·태초의 새·오로라 순록)을 체력 35% 이하에서 낮은 확률로 포획한다. 다른 생물에게도 쓸 수 있다.':'야생 생물의 체력이 35% 이하일 때 포획을 시도한다.'});
 }
 /* ---- 작업 키 ---- */
