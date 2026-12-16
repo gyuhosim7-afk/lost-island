@@ -53,7 +53,7 @@ function netMsg(m){if(!G)return;switch(m.t){
  case'join':NET.peers[m.id]={name:m.name,x:0,y:0,lk:'-',rx:0,ry:0};UI.toast(`${m.name} 님이 섬에 왔다.`,'ok');sfx('chest');break;
  case'leave':delete NET.peers[m.id];UI.toast(`${m.name} 님이 떠났다.`);break;
  case'leader':NET.leader=true;break;
- case'pos':{const p=NET.peers[m.id]||(NET.peers[m.id]={name:'?',rx:m.x,ry:m.y});const jump=p.lk!=m.lk;Object.assign(p,m);if(!m.mt){p.mt=null;p.mk=null;}if(jump){p.rx=m.x;p.ry=m.y;}break;}
+ case'pos':{const p=NET.peers[m.id]||(NET.peers[m.id]={name:'?',rx:m.x,ry:m.y});const jump=p.lk!=m.lk;Object.assign(p,m);if(!m.mt){p.mt=null;p.mk=null;}if(!m.pp)p.pp=null;if(jump){p.rx=m.x;p.ry=m.y;}break;}
  case'obj':for(const[k,v]of m.l)applyObj(k,v);break;
  case'bld':{const i=G.blds.findIndex(x=>x.id==m.b.id);if(i>=0)G.blds[i]=m.b;else G.blds.push(m.b);NET.bsig[m.b.id]=bldSig(m.b);if(BLD[m.b.t]&&BLD[m.b.t].house)G.flags.house=1;rebuildBmap();UI.dirty();break;}
  case'bldx':{G.blds=G.blds.filter(b=>b.id!=m.id);delete NET.bsig[m.id];rebuildBmap();UI.dirty();break;}
@@ -103,7 +103,7 @@ function netTick(dt){if(!G)return;
  if(!NET.room){if(NET.token&&!G.hard){NET.cloudT+=dt;if(NET.cloudT>15){NET.cloudT=0;cloudSave('solo',true);}}return;}
  for(const id in NET.peers){const p=NET.peers[id];const k=Math.min(1,dt*12);p.rx+=(p.x-p.rx)*k;p.ry+=(p.y-p.ry)*k;}
  if(!NET.ws)return;const P=G.p;
- NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();const o={t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)};if(typeof MOUNT!='undefined')MOUNT.pkt(o);netSend(o);}
+ NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.1;const s=INV.sel();const o={t:'pos',x:Math.round(P.x),y:Math.round(P.y),dir:P.dir,anim:P.anim,af:Math.round(P.af*10)/10,lk:G.lk,it:s?s.id:'',cos:accVis(G.p.acc)};if(typeof MOUNT!='undefined')MOUNT.pkt(o);const pp=[];for(const q of (G.pets||[])){if(pp.length>=12)break;if(q.lk!=G.lk||G.p.mount==q.id||q.x==null)continue;pp.push([q.speciesId,Math.round(q.x),Math.round(q.y),q.dir|0,q.f|0]);}if(pp.length)o.pp=pp;netSend(o);}
  NET.diffT-=dt;if(NET.diffT<=0){NET.diffT=.5;netDiff();}
  if(NET.leader){NET.clockT-=dt;if(NET.clockT<=0){NET.clockT=3;netSend({t:'clock',time:G.time,weather:G.weather,ev:G.ev.active});}}
  NET.cloudT+=dt;if(NET.cloudT>30){NET.cloudT=0;cloudSave('room:'+NET.room.code,true);cloudSave('solo',true);}}
@@ -115,7 +115,9 @@ function netDiff(){const l=[];for(const k in G.layers){const L=G.layers[k];let s
  const fs=new Set();for(const k in G.farms){fs.add(k);const s=farmSig(G.farms[k]);if(NET.fsig[k]!==s){NET.fsig[k]=s;netSend({t:'farm',k,f:G.farms[k]});}}
  for(const k in NET.fsig)if(!fs.has(k)){delete NET.fsig[k];netSend({t:'farm',k,f:null});}}
 /* 다른 플레이어 그리기 */
-function drawPeers(ents){if(!NET.room)return;for(const id in NET.peers){const p=NET.peers[id];if(p.lk!=G.lk)continue;ents.push([p.ry,()=>{
+function drawPeers(ents){if(!NET.room)return;for(const id in NET.peers){const p=NET.peers[id];if(p.lk!=G.lk)continue;
+ if(p.pp)for(const q of p.pp){const pc=typeof COLL_BY_ID!='undefined'&&COLL_BY_ID[q[0]];if(!pc||!pc.cre)continue;const sp=pc.cre;
+  ents.push([q[2],()=>{CX.drawImage(SPR.get('shadow'),Math.round(q[1]-8*sp.W/16),Math.round(q[2]-4*sp.W/16),16*sp.W/16,8*sp.W/16);drawAt(SPR.get('cre:'+q[0]+':'+(q[3]||0)+':'+(q[4]||0)),q[1],q[2]);}]);}ents.push([p.ry,()=>{
   const an=PIDX[p.anim]?p.anim:'idle',n=PIDX[an].n,f=Math.floor(p.af||0)%n,[sx,sy]=playerFrame(an,p.dir||0,f);const x=Math.round(p.rx-12),y=Math.round(p.ry-28);
   const mo=typeof MOUNT!='undefined'&&MOUNT.peer(p);let ty=y;
   if(mo){const mv=an=='walk'||an=='run';MOUNT.drawOn(p.rx,p.ry,p.dir||0,mv?Math.floor((p.af||0)*.9)%2:0,mo.c,mo.m,null,dy=>{const yy=Math.round(p.ry-dy-28);ty=yy;CX.drawImage(SPR.get('player'),sx,sy,24,28,x,yy,24,28);drawAccOn(x,yy,p.dir||0,an,p.cos);});}

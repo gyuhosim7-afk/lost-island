@@ -180,9 +180,6 @@ function petFollowTick(p,c,dt){
 function petsTick(dt){
  if(!G||!G.pets)return;
  if(PETS._g!==G)PETS.migrate();
- if(typeof NET!='undefined'&&NET.room){ // 멀티플레이 방에서는 펫 로직을 돌리지 않는다 (거점 펫은 한 번만 따라오게 바꾼다)
-  for(const p of G.pets)if(p.base){p.base=false;p.follow=true;p.state='idle';p.cur=null;}
-  return;}
  const hasCore=typeof BASE!='undefined'&&BASE.core;
  for(const p of G.pets){
   const c=COLL_BY_ID[p.speciesId];if(!c||!c.cre)continue;

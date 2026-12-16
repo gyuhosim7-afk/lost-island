@@ -111,7 +111,7 @@ const PETWORK={
    if(best){const[cx,cy]=this.bcenter(best);let n=0;for(const k in r.ins)n+=r.ins[k];return{kind:'station',key:'s:'+best.id,bid:best.id,oid:o.id,rec:r.id,tx:Math.floor(cx/TS),ty:Math.floor(cy/TS),dur:Math.max(3,n*2)};}}
   return null;},
  /* ---------- 틱 ---------- */
- inRoom(){return typeof NET!=='undefined'&&!!NET&&!!NET.room&&!NET.leader;},
+ inRoom(){return false;},
  /* 프레임당 한 번: 시계를 진행하고 점유를 다시 만든다. pets.js 의 petsTick 이 호출해도 되고(PETWORK.frame(dt)),
     호출하지 않아도 tick 이 새 프레임(RT.time 변화 또는 같은 펫이 두 번 틱)을 감지해 스스로 부른다. 한 프레임 안에서는 멱등. */
  frame(dt){

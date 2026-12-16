@@ -31,7 +31,7 @@ const MOUNT={
   if(!this.room()&&(pet.base||!pet.follow))return'따라오는 펫만 탈 수 있어.'; // 방에서는 보관 중인 펫도 불러 탄다
   const p=G.p;if(p.dead||p.sleeping)return'지금은 못 타.';
   return'';},
- room(){return typeof NET!='undefined'&&!!NET.room;},
+ room(){return false;}, // 방에서도 혼자일 때와 같은 규칙 (펫이 따라오고 거점에서 일한다)
  can(pet){if(typeof pet=='string')pet=this.petOf(pet);return!!pet&&!this.why(pet);},
  ride(id){
   const pet=this.petOf(id),w=this.why(pet);

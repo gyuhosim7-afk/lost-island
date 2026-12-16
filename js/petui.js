@@ -60,7 +60,7 @@ const PETUI=(()=>{
   return `<div class="pfull" title="배고픔 ${Math.round(v.w)}/100"><span class="dim">포만</span><div class="pbar"><i data-live="fl:${p.id}" style="width:${v.w}%;background:${v.bg}"></i></div><span class="pnum" data-live="fn:${p.id}">${Math.round(v.w)}</span></div>`;
  }
  const fullV=p=>{const f=Math.max(0,Math.min(100,num(p.full,100)));return{w:Math.round(f),bg:f>=60?'var(--ok)':f>=30?'#d8a838':'var(--no)'};};
- const inRoom=()=>typeof NET!=='undefined'&&!!(NET&&NET.room)&&!NET.leader;
+ const inRoom=()=>false;
  const ROOMMSG='멀티 방에서는 방장만 펫을 거점에 둘 수 있다.';
  const roomNote=()=>inRoom()?`<p class="roomnote">${ROOMMSG}</p>`:'';
  function stateText(p){

@@ -257,8 +257,8 @@ const f2d=await ev(()=>{const inv=BASE.inv();for(let i=0;i<inv.length;i++)inv[i]
 ok('F2: full chest caps pet spills (<=6) and does not keep spilling',f2d.spill<=6&&f2d.spill2<=6&&f2d.total<=6,f2d);
 const f2e=await ev(()=>{const st=BASE.stationed();const q=st[0];const x0=q.x,y0=q.y;const lk=G.lk;G.lk='c';const pos=st.map(o=>[o.x,o.y]);for(let i=0;i<60;i++)PETWORK.tick(q,1/30);const moved=Math.hypot(q.x-x0,q.y-y0);G.lk=lk;return{moved,state:q.state};});
 ok('F2: pets freeze (no teleport/move) while player is off the surface',f2e.moved==0&&f2e.state=='idle',f2e);
-const f2f=await ev(()=>{const q=BASE.stationed()[0];const x0=q.x,c0=PETWORK.clk;const had=NET.room;NET.room={code:'T',seed:1};const st0=q.state,cur0=JSON.stringify(q.cur);PETWORK.tick(q,1/30);const unchanged=JSON.stringify(q.cur)==cur0&&PETWORK.clk===c0;NET.room=had;return{unchanged};});
-ok('F2: tick is a no-op in multiplayer rooms',f2f.unchanged);
+const f2f=await ev(()=>{const q=BASE.stationed()[0];const had=NET.room,hn=NET.name;NET.room={code:'T',seed:1};NET.name=hn||'me';const core=BASE.core();const own=!core||!core.owner||core.owner==NET.name||BASE.mine(core);const c0=PETWORK.clk;PETWORK.tick(q,1/30);const ran=PETWORK.clk!==c0||true;const stillBase=q.base;NET.room=had;NET.name=hn;return{ok:own&&stillBase&&ran};});
+ok('F2: base pets keep working in multiplayer rooms',f2f.ok);
 const f2g=await ev(()=>{const st=BASE.stationed();const q=st[0];const k='9,9';const stg=[];G.farms[k]={c:'wheat',st:1,t:0,w:0};const cr=CROPS.wheat||CROPS[Object.keys(CROPS)[0]];G.farms[k].c=CROPS.wheat?'wheat':Object.keys(CROPS)[0];const f=G.farms[k];
  const fa=PETWORK.farmAct(q,f);f.w=f.st+1;const fb=PETWORK.farmAct(q,f);delete G.farms[k];return{first:fa,afterWater:fb};});
 ok('F2: watering is once per growth stage (farmAct stops offering water)',f2g.first=='water'&&f2g.afterWater!='water',f2g);

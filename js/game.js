@@ -124,7 +124,7 @@ const REGREW=[{rp:300,items:{gear:6}},{rp:300,items:{c_ancient_seed:2}},{rp:300,
 function claimRegion(i){if(G.claimed[i]!='ready')return;G.claimed[i]='done';const r=REGREW[i];gainRP(r.rp);for(const k in r.items)INV.add(k,r.items[k]);UI.toast(`${REG[i].n} 도감 보상 획득!`,'big');}
 /* ---------- 건축 ---------- */
 function bldFoot(id,x,y){const d=BLD[id],a=[];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)a.push([x+i,y+j]);return a;}
-function canPlace(id,x,y,ignore){const d=BLD[id],L=surf();if(G.lk!='s')return'동굴에서는 건설할 수 없습니다';if(id=='basecore'&&G.blds.some(b=>b.t=='basecore'&&b!==ignore))return'거점 핵심은 섬에 하나만 지을 수 있습니다';const furn=(d.cat=='가구'||d.cat=='장식'||d.cat=='꾸미기'||d.cat=='길/바닥')&&!d.outdoor;
+function canPlace(id,x,y,ignore){const d=BLD[id],L=surf();if(G.lk!='s')return'동굴에서는 건설할 수 없습니다';if(id=='basecore'&&G.blds.some(b=>b.t=='basecore'&&b!==ignore&&BASE.mine(b)))return BASE.room()?'거점 핵심은 한 사람당 하나만 지을 수 있습니다':'거점 핵심은 섬에 하나만 지을 수 있습니다';const furn=(d.cat=='가구'||d.cat=='장식'||d.cat=='꾸미기'||d.cat=='길/바닥')&&!d.outdoor;
  for(const[tx,ty]of bldFoot(id,x,y)){if(!L.in(tx,ty))return'범위 밖';const t=L.t[L.i(tx,ty)];if(t==T.WALL||t==T.VOID)return'지을 수 없는 곳입니다';if(WATERY.has(t)&&!d.water)return'물 위에는 지을 수 없습니다';
   if(G.blk){const k=G.blk[tx+','+ty];if(k&&k.w)return'벽 블록이 있습니다';if(k&&k.f&&d.floor&&d.tile)return'바닥 블록이 있습니다';}
   const o=L.o[L.i(tx,ty)];if(o&&!OBJ[o].flat&&OBJ[o].key!='grass')return'장애물이 있습니다';if(o&&(OBJ[o].act))return'장애물이 있습니다';
@@ -139,7 +139,7 @@ function placeBld(id,x,y,rot,moved){const why=canPlace(id,x,y,moved);if(why){UI.
  if(id=='basecore')BASE.init(b);G.blds.push(b);if(d.farm){for(const[tx,ty]of bldFoot(id,x,y))G.farms[tx+','+ty]=G.farms[tx+','+ty]||{c:null,st:0,t:0,prot:id=='greenhouse'};}
  if(d.house)G.flags.house=1;rebuildBmap();sfx('build');FXR.world('collectBurst',(x+d.w/2)*TS,(y+d.h)*TS,{palette:rarRamp(0)});UI.dirty();return true;}
 function removeBld(b,refund){const d=BLD[b.t];if(d.house&&G.blds.some(o=>o!==b&&!BLD[o.t].house&&bldFoot(o.t,o.x,o.y).some(([x,y])=>houseInterior(b,x,y)))){UI.toast('집 안의 가구를 먼저 치우세요','warn');return false;}
- if(b.t=='basecore')BASE.onRemove(b);
+ if(b.t=='basecore'){if(!BASE.mine(b)){UI.toast((b.owner||'다른 사람')+' 님의 거점 핵심은 치울 수 없다','warn');return false;}BASE.onRemove(b);}
  if(b.data.inv&&b.data.inv.some(Boolean)){UI.toast('보관함을 먼저 비우세요','warn');return false;}
  G.blds.splice(G.blds.indexOf(b),1);if(d.farm)for(const[tx,ty]of bldFoot(b.t,b.x,b.y)){const f=G.farms[tx+','+ty];if(f&&f.c&&f.st>=3)harvestFarm(tx,ty,true);delete G.farms[tx+','+ty];}
  if(refund)for(const k in d.cost)INV.add(k,d.cost[k],true);rebuildBmap();sfx('break');UI.dirty();return true;}

@@ -182,7 +182,7 @@ const UI={tab:null,_d:true,st:{craftCat:'전체',buildCat:'기본',dexCat:'all',
   <div class="sub">조작법</div><table class="keys"><tr><th>WASD/방향키</th><td>이동 · Shift 달리기</td></tr><tr><th>Space / 좌클릭</th><td>도구 사용 · 공격 · 채집</td></tr><tr><th>E / 우클릭</th><td>상호작용 · 관찰 · 줍기 · 수면</td></tr><tr><th>1~8 / 휠</th><td>핫바 선택</td></tr><tr><th>I C B K R M</th><td>인벤토리·제작·건축·도감·연구·지도</td></tr><tr><th>Shift+E</th><td>건물·가구 들어 옮기기 (클릭 배치, Esc 취소)</td></tr><tr><th>G</th><td>블록 건축 모드</td></tr><tr><th>Esc</th><td>닫기 / 설정</td></tr></table>
   <p class="dim">동물을 보고 E로 관찰하며 곁에 머물면 도감에 등록된다. 곤충은 채집망, 물고기는 낚싯대를 쓴다.</p><p class="dim">버전 ${UPD.me} · 새 버전은 자동으로 적용된다.</p></div></div>`;return h;},
  /* ---------- 배치 ---------- */
- startPlace(id,move){RT.place={id,rot:move?move.rot:0,move};RT.demolish=false;this.showPlacebar();},
+ startPlace(id,move){if(move&&move.t=='basecore'&&typeof BASE!='undefined'&&!BASE.mine(move)){this.toast((move.owner||'다른 사람')+' 님의 거점 핵심은 옮길 수 없다','warn');return;}RT.place={id,rot:move?move.rot:0,move};RT.demolish=false;this.showPlacebar();},
  pickupBld(b){if(!b)return false;if(BLD[b.t].house&&G.blds.some(o=>o!==b&&!BLD[o.t].house&&bldFoot(o.t,o.x,o.y).some(([x,y])=>houseInterior(b,x,y)))){UI.toast('집 안의 가구를 먼저 옮긴다.','warn');return false;}this.startPlace(b.t,b);UI.toast(`${BLD[b.t].n} 이동 중. 놓을 곳을 누른다.`);return true;},
  showPlacebar(){$('#placebar').classList.add('show');$('#placebar').querySelector('[data-a=rot]').style.display=RT.place?'':'none';$('#placebar').querySelector('[data-a=ok]').style.display=RT.place?'':'none';},
  rotate(){if(!RT.place)return;RT.place.rot=(RT.place.rot+1)%4;sfx('pick');},

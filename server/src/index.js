@@ -678,7 +678,10 @@ export class Room extends DurableObject {
       }
       case 'pos': {
         const pos = { x: +m.x, y: +m.y, dir: m.dir | 0, anim: String(m.anim || 'idle').slice(0, 10), af: +m.af || 0, lk: String(m.lk || 's').slice(0, 10), it: String(m.it || '').slice(0, 30) };
-        ws.serializeAttachment({ ...me, pos });
+        if (typeof m.cos === 'string') pos.cos = m.cos.slice(0, 40);
+        if (typeof m.mt === 'string' && m.mt) { pos.mt = m.mt.slice(0, 40); pos.mk = String(m.mk || 'g').slice(0, 1); }
+        if (Array.isArray(m.pp)) pos.pp = m.pp.slice(0, 12).filter((q) => Array.isArray(q) && typeof q[0] === 'string').map((q) => [q[0].slice(0, 40), +q[1] || 0, +q[2] || 0, q[3] | 0, q[4] | 0]);
+        { const { pp, ...keep } = pos; ws.serializeAttachment({ ...me, pos: keep }); }
         this.broadcast({ t: 'pos', id: me.id, ...pos }, ws);
         break;
       }

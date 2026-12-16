@@ -36,9 +36,12 @@ const BASE={
  _cc:null,
  core(){const bl=G.blds,t=RT.time,c=this._cc;
   if(c&&c.g===G&&c.t===t&&c.n===bl.length&&(c.i<0?true:bl[c.i]===c.b))return c.b;
-  let i=-1;for(let k=0;k<bl.length;k++)if(bl[k].t=='basecore'){i=k;break;}
+  let i=-1;for(let k=0;k<bl.length;k++)if(bl[k].t=='basecore'&&this.mine(bl[k],bl)){i=k;break;}
   this._cc={g:G,t,n:bl.length,i,b:i<0?null:bl[i]};return this._cc.b;},
- init(b){const d=b.data;if(!d.inv)d.inv=Array(BLD.basecore.store).fill(null);if(!d.level)d.level=1;if(!d.orders)d.orders=[];b.rot=d.level-1;return b;},
+ /* 멀티 방: 거점 핵심은 플레이어마다 하나. owner=계정 이름. 주인 없는 옛 핵심은 방장 것으로 본다 */
+ room(){return typeof NET!=='undefined'&&NET&&NET.room?NET:null;},
+ mine(b,bl){const N=this.room();if(!N)return true;if(b.owner)return b.owner==N.name;bl=bl||G.blds;return !!N.leader&&!bl.some(x=>x.t=='basecore'&&x.owner==N.name);},
+ init(b){const d=b.data;const N=this.room();if(N&&!b.owner)b.owner=N.name;if(!d.inv)d.inv=Array(BLD.basecore.store).fill(null);if(!d.level)d.level=1;if(!d.orders)d.orders=[];b.rot=d.level-1;return b;},
  level(){const c=this.core();return c?Math.min(3,Math.max(1,c.data.level||1)):1;},
  radius(){return BASE_LV.radius[this.level()-1];},
  maxPets(){return BASE_LV.pets[this.level()-1];},
@@ -63,7 +66,6 @@ const BASE={
  stationed(){if(!this.core()){for(const p of G.pets)if(p.base)p.base=false;return[];}return G.pets.filter(p=>p.base);},
  station(petId,on){const p=G.pets.find(x=>x.id==petId);if(!p)return false;
   if(!on){if(p.base){p.base=false;p.follow=true;p.state='idle';p.cur=null;UI.dirty();}return true;}
-  if(typeof NET!='undefined'&&NET.room){UI.toast('멀티플레이 방에서는 펫 거점을 쓸 수 없다.','warn');return false;}
   if(!this.core()){UI.toast('거점 핵심을 먼저 지어야 한다.','warn');return false;}
   if(p.base)return true;if(this.stationed().length>=this.maxPets()){UI.toast(`거점 레벨 ${this.level()}: 펫은 최대 ${this.maxPets()}마리까지 배치할 수 있다.`,'warn');return false;}
   p.base=true;p.follow=false;p.state='idle';p.cur=null;UI.dirty();return true;},
