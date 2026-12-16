@@ -3,6 +3,14 @@
 let CV,CX,SCALE=4,VW=0,VH=0,ZOOM=1;let QUAL=localStorage.getItem('li_q')||'auto',LOWQ=QUAL=='low';const LCV=document.createElement('canvas'),LCX=LCV.getContext('2d');
 function resize(){CV.width=innerWidth;CV.height=innerHeight;{const s0=Math.min(innerWidth/(16*36),innerHeight/(16*21))*ZOOM;SCALE=HDK>1?2*clamp(Math.round(s0/2),1,3):clamp(Math.round(s0),2,6);}VW=CV.width/SCALE;VH=CV.height/SCALE;CX.imageSmoothingEnabled=false;LCV.width=Math.ceil(CV.width/LDIV());LCV.height=Math.ceil(CV.height/LDIV());VIG=null;}
 /* 캔버스 UI 팔레트 (DESIGN.md 토큰) */
+/* 생물 체력 바: 다쳤거나 가까이 있으면 머리 위에 표시 */
+function creHpBar(c,fly){const sp=c.sp;c.mhp=Math.max(c.mhp||0,sp.hp||1,c.hp);const r=Math.max(0,Math.min(1,c.hp/c.mhp));
+ const near=Math.hypot(c.x-G.p.x,c.y-G.p.y)<6*TS;if(!(r<1||c.aggro>0||near))return;
+ const w=Math.max(12,Math.min(26,Math.round(sp.W*.8))),x=Math.round(c.x-w/2),y=Math.round(c.y+(fly||0)-sp.W-3);
+ CX.fillStyle=UIP.ink;CX.fillRect(x-1,y-1,w+2,4);CX.fillStyle='#3a2a2e';CX.fillRect(x,y,w,2);
+ CX.fillStyle=r>.6?'#6fd06a':r>.3?UIP.accent:UIP.no;CX.fillRect(x,y,Math.max(r>0?1:0,Math.round(w*r)),2);
+ if(c.hurtT>0||c.flash>0||r<1&&near){CX.font='5px "Galmuri11",monospace';CX.textAlign='center';const t=Math.ceil(c.hp)+'/'+Math.ceil(c.mhp);
+  CX.lineWidth=2;CX.strokeStyle=UIP.ink;CX.strokeText(t,c.x,y-2);CX.fillStyle=UIP.textHi;CX.fillText(t,c.x,y-2);CX.textAlign='left';}}
 const UIP={ink:'#0e1019',text:'#cdd2e0',textHi:'#f6f0dc',accent:'#f0c048',no:'#e8706a',info:'#8cc8f0'};
 const UIFONT='"Galmuri11","DungGeunMo",monospace';
 /* 글자: 잉크 외곽선(격자 단위 o) + 본문, 좌표는 정수로 맞춤 */
@@ -63,7 +71,8 @@ function render(){tchBudget=2;const W=CV.width,H=CV.height;CX.setTransform(1,0,0
    if(c.c.rar>=3){CX.drawImage(glowSpr(RARC[c.c.rar],.33,.15),c.x-sp.W*.8,c.y-sp.W*1.3,sp.W*1.6,sp.W*1.6);if(Math.random()<.06)spawnParts(c.x+(Math.random()-.5)*sp.W,c.y-sp.W*Math.random(),RARC[c.c.rar],1,'star');}
    const fly=sp.feat.includes('flyer')?Math.sin(RT.time*5+c.x)*2-3:0;let img=SPR.get('cre:'+c.c.id+':'+c.dir+':'+(c.st=='rest'?0:c.f));if(c.flash>0)img=whiteOf(img,'cre:'+c.c.id+':'+c.dir);
    drawAt(img,c.x,c.y+fly+(c.atk>0?-1:0));c.atk=(c.atk||0)-.016;
-   if(RT.obs&&RT.obs.c===c){const a=RT.obs.t/1.4;CX.strokeStyle='#fff';CX.lineWidth=1.5;CX.beginPath();CX.arc(c.x,c.y-sp.W-6,4,-Math.PI/2,-Math.PI/2+a*6.28);CX.stroke();}}]);}
+   if(RT.obs&&RT.obs.c===c){const a=RT.obs.t/1.4;CX.strokeStyle='#fff';CX.lineWidth=1.5;CX.beginPath();CX.arc(c.x,c.y-sp.W-6,4,-Math.PI/2,-Math.PI/2+a*6.28);CX.stroke();}
+   creHpBar(c,fly);}]);}
  // 동행 펫: 기존 야생 생물 스프라이트·애니메이션을 그대로 재사용
  for(const pet of (G.pets||[])){if(G.p.mount==pet.id||pet.lk!=G.lk||pet.x<cx-40||pet.x>cx+VW+40||pet.y<cy-40||pet.y>cy+VH+60)continue;const pc=COLL_BY_ID[pet.speciesId];if(!pc||!pc.cre)continue;const sp=pc.cre;
   ents.push([pet.y,()=>{CX.drawImage(SPR.get('shadow'),Math.round(pet.x-8*sp.W/16),Math.round(pet.y-4*sp.W/16),16*sp.W/16,8*sp.W/16);drawAt(SPR.get('cre:'+pet.speciesId+':'+(pet.dir||0)+':'+(pet.f||0)),pet.x,pet.y);if(typeof PETUI!='undefined')PETUI.bubble(pet,pet.x,pet.y-sp.W-3);}]);}
