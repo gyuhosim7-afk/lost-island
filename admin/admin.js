@@ -66,7 +66,7 @@ $('bcAllSend').onclick=async()=>{const s=$('bcAll').value.trim();if(!s)return;if
 
 /* ----- 카탈로그 (아이템 · 생물 · 건물 · 연구 · 제작법 · 퀘스트 · 도감) ----- */
 let CAT=null,CRE={},BLDC={},TECHC={},QC={},DEXC={};
-async function loadItems(){if(CAT)return;try{CAT=await (await fetch('./catalog.json')).json();}catch{try{CAT=await call('/api/admin/catalog');}catch{$('itemList').innerHTML='<p class="error">catalog.json을 읽지 못했다.</p>';return;}}
+async function loadItems(){if(CAT)return;try{CAT=await (await fetch('./catalog.json?t='+Date.now())).json();}catch{try{CAT=await call('/api/admin/catalog');}catch{$('itemList').innerHTML='<p class="error">catalog.json을 읽지 못했다.</p>';return;}}
  ITEMS=CAT.items;ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));CRE=Object.fromEntries(CAT.cre.map(c=>[c.id,c]));BLDC=Object.fromEntries(CAT.blds.map(b=>[b.id,b]));
  TECHC=Object.fromEntries(CAT.techs.map(t=>[t.id,t]));QC=Object.fromEntries(CAT.quests.map(x=>[x.id,x]));DEXC=Object.fromEntries(CAT.dex.map(x=>[x.id,x]));
  const jobs='<option value="auto">자동</option>'+Object.entries(CAT.jobs).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(n)+'</option>').join('');

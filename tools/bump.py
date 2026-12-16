@@ -14,4 +14,9 @@ s = re.sub(r'<meta name="build" content="[^"]*">', f'<meta name="build" content=
 if '<meta name="build"' not in s:
     s = s.replace('<link rel="stylesheet"', f'<meta name="build" content="{v}">\n<link rel="stylesheet"', 1)
 p.write_text(s)
+a = root / 'admin' / 'index.html'
+if a.exists():
+    t = a.read_text()
+    t = re.sub(r'((?:src|href)="\./admin\.(?:js|css))(\?v=[^"]*)?"', lambda m: f'{m.group(1)}?v={v}"', t)
+    a.write_text(t)
 print('version', v)
